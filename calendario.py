@@ -122,7 +122,7 @@ class CalendarioBasico:
                     key = (año, mes, dia)
                     if key in self.eventos_dias and self.eventos_dias[key]:
                         # Hay eventos para este día
-                        bg_color = "#e8f5e9"  # Verde claro para días con eventos
+                        bg_color = "#e8f5ea"  # Verde claro para días con eventos
                     else:
                         bg_color = "white"
                     
@@ -191,14 +191,18 @@ class CalendarioBasico:
             label = self.labels_dias[key]
             eventos_key = (año, mes, dia)
             
-            if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
-                # Cambiar a color verde claro si hay eventos
-                label.config(bg="#e8f5e9")
+            if self.dia_seleccionado == (año, mes, dia):
+                label.config(bg="#1e3a5f")  # Azul oscuro para selección
+                label.config(fg="white")   # Texto blanco cuando está seleccionado
+                
             else:
-                # Volver a color blanco si no hay eventos
-                label.config(bg="white")
-    
-    # ========== FIN DE LOS NUEVOS MÉTODOS ==========
+                if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
+                    # Cambiar a color verde claro si hay eventos
+                    label.config(bg="#e8f5e9")
+                else:
+                    # Volver a color blanco si no hay eventos
+                    label.config(bg="white")
+                label.config(fg="white")
     
     def mostrar_tooltip(self, event, año, mes, dia):
         """Muestra un tooltip con información de eventos al pasar el cursor"""
