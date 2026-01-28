@@ -14,6 +14,7 @@ class CalendarioBasico:
         self.año_actual = datetime.now().year
         self.dia_seleccionado = None  # Para rastrear el día seleccionado
         self.labels_dias = {}  # Diccionario para almacenar los labels de los días
+        self.eventos_dias = {}  # Diccionario para almacenar eventos por día
         self.on_double_click_callback = on_double_click_callback  # Callback para doble click
         
         # Crear interfaz
@@ -72,7 +73,7 @@ class CalendarioBasico:
         for widget in self.frame_calendario.winfo_children():
             widget.destroy()
         
-        # Reiniciar diccionario de labels
+        # Reiniciar diccionario de labels (pero mantener eventos)
         self.labels_dias = {}
         
         # Obtener el calendario del mes
@@ -117,10 +118,18 @@ class CalendarioBasico:
                                    width=11, height=4,
                                    relief="ridge")
                 else:
+                    # Determinar color basado en eventos
+                    key = (año, mes, dia)
+                    if key in self.eventos_dias and self.eventos_dias[key]:
+                        # Hay eventos para este día
+                        bg_color = "#e8f5e9"  # Verde claro para días con eventos
+                    else:
+                        bg_color = "white"
+                    
                     # Crear label para el día con eventos de clic
                     label = tk.Label(self.frame_dias, text=str(dia),
                                    font=("Arial", 10, "normal"),
-                                   bg="white",
+                                   bg=bg_color,
                                    fg="black",
                                    width=11, height=4,
                                    relief="ridge",
@@ -134,12 +143,152 @@ class CalendarioBasico:
                     
                     # Asignar evento de doble clic
                     label.bind("<Double-Button-1>", lambda e, m=mes, a=año, d=dia: self.doble_click_dia(m, a, d))
+                    
+                    # Asignar eventos para tooltip
+                    label.bind("<Enter>", lambda e, m=mes, a=año, d=dia: self.mostrar_tooltip(e, a, m, d))
+                    label.bind("<Leave>", self.ocultar_tooltip)
+                    
+                    # Asignar evento de clic derecho para ver eventos
+                    label.bind("<Button-3>", lambda e, m=mes, a=año, d=dia: self.mostrar_eventos_dia(a, m, d))
                 
                 label.grid(row=semana_num, column=dia_num, padx=0.5, pady=0.5, sticky="nsew")
+        
+        # Crear tooltip (inicialmente oculto)
+        self.tooltip = tk.Toplevel(self.root)
+        self.tooltip.withdraw()
+        self.tooltip.overrideredirect(True)
+        self.tooltip_label = tk.Label(self.tooltip, bg="lightyellow", relief="solid", 
+                                     borderwidth=1, font=("Arial", 9), justify="left")
+        self.tooltip_label.pack()
+    
+    # ========== AQUÍ AGREGAS LOS NUEVOS MÉTODOS ==========
+    
+    def obtener_eventos_por_dia(self, año, mes, dia):
+        """Retorna los eventos de un día específico"""
+        key = (año, mes, dia)
+        if key in self.eventos_dias:
+            return self.eventos_dias[key]
+        return []
+    
+    def agregar_evento_dia(self, año, mes, dia, datos_evento):
+        """Agrega un evento a un día específico"""
+        key = (año, mes, dia)
+        
+        if key not in self.eventos_dias:
+            self.eventos_dias[key] = []
+        
+        # Agregar el nuevo evento
+        self.eventos_dias[key].append(datos_evento)
+        
+        # Actualizar el color del día
+        self.actualizar_color_dia(año, mes, dia)
+    
+    def actualizar_color_dia(self, año, mes, dia):
+        """Actualiza el color de un día basado en sus eventos"""
+        key = (mes, año, dia)
+        
+        if key in self.labels_dias:
+            label = self.labels_dias[key]
+            eventos_key = (año, mes, dia)
+            
+            if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
+                # Cambiar a color verde claro si hay eventos
+                label.config(bg="#e8f5e9")
+            else:
+                # Volver a color blanco si no hay eventos
+                label.config(bg="white")
+    
+    # ========== FIN DE LOS NUEVOS MÉTODOS ==========
+    
+    def mostrar_tooltip(self, event, año, mes, dia):
+        """Muestra un tooltip con información de eventos al pasar el cursor"""
+        key = (año, mes, dia)
+        
+        if key in self.eventos_dias and self.eventos_dias[key]:
+            # Construir texto del tooltip
+            texto = f"Eventos para {dia:02d}/{mes:02d}:\n"
+            for i, evento in enumerate(self.eventos_dias[key][:3]):  # Mostrar máximo 3
+                texto += f"\n• {evento.get('evento', 'Evento')}"
+                if 'doctor' in evento:
+                    texto += f" ({evento['doctor']})"
+            
+            if len(self.eventos_dias[key]) > 3:
+                texto += f"\n\n... y {len(self.eventos_dias[key]) - 3} más"
+            
+            # Actualizar texto del tooltip
+            self.tooltip_label.config(text=texto)
+            
+            # Posicionar tooltip
+            x = event.widget.winfo_rootx() + 20
+            y = event.widget.winfo_rooty() + 20
+            
+            self.tooltip.deiconify()
+            self.tooltip.geometry(f"+{x}+{y}")
+    
+    def ocultar_tooltip(self, event):
+        """Oculta el tooltip"""
+        self.tooltip.withdraw()
+    
+    def mostrar_eventos_dia(self, año, mes, dia):
+        """Muestra todos los eventos de un día en una ventana emergente"""
+        key = (año, mes, dia)
+        
+        if key in self.eventos_dias and self.eventos_dias[key]:
+            # Crear ventana emergente
+            ventana_eventos = tk.Toplevel(self.root)
+            ventana_eventos.title(f"Eventos - {dia:02d}/{mes:02d}/{año}")
+            ventana_eventos.geometry("400x300")
+            
+            # Frame principal
+            frame = tk.Frame(ventana_eventos, padx=20, pady=20)
+            frame.pack(fill="both", expand=True)
+            
+            # Título
+            tk.Label(frame, text=f"Eventos para {dia:02d}/{mes:02d}/{año}",
+                    font=("Arial", 12, "bold")).pack(pady=(0, 10))
+            
+            # Frame para lista de eventos
+            frame_lista = tk.Frame(frame)
+            frame_lista.pack(fill="both", expand=True)
+            
+            # Crear Text widget para mostrar eventos
+            texto_eventos = tk.Text(frame_lista, height=10, width=50)
+            scrollbar = tk.Scrollbar(frame_lista, command=texto_eventos.yview)
+            texto_eventos.configure(yscrollcommand=scrollbar.set)
+            
+            texto_eventos.pack(side="left", fill="both", expand=True)
+            scrollbar.pack(side="right", fill="y")
+            
+            # Insertar eventos
+            for i, evento in enumerate(self.eventos_dias[key], 1):
+                texto_eventos.insert("end", f"Evento {i}:\n")
+                texto_eventos.insert("end", f"  • Evento: {evento.get('evento', 'No especificado')}\n")
+                if 'doctor' in evento:
+                    texto_eventos.insert("end", f"  • Doctor: {evento['doctor']}\n")
+                if 'enfermera' in evento:
+                    texto_eventos.insert("end", f"  • Enfermera: {evento['enfermera']}\n")
+                if 'enfermeras' in evento:
+                    texto_eventos.insert("end", f"  • Enfermeras: {', '.join(evento['enfermeras'])}\n")
+                if 'recurso' in evento:
+                    texto_eventos.insert("end", f"  • Recurso: {evento['recurso']}\n")
+                if 'recursos' in evento:
+                    texto_eventos.insert("end", f"  • Recursos: {', '.join(evento['recursos'])}\n")
+                if 'notas' in evento:
+                    texto_eventos.insert("end", f"  • Notas: {evento['notas']}\n")
+                texto_eventos.insert("end", "-" * 40 + "\n\n")
+            
+            texto_eventos.config(state="disabled")
+            
+            # Botón para cerrar
+            tk.Button(frame, text="Cerrar", command=ventana_eventos.destroy,
+                     bg="#1e3a5f", fg="white", font=("Arial", 10)).pack(pady=(10, 0))
     
     def seleccionar_dia(self, mes, año, dia):
-        # Restaurar color de todos los días
+        # Restaurar color de todos los días (pero mantener verde para días con eventos)
         for key, label in self.labels_dias.items():
+            label_mes, label_año, label_dia = key
+            eventos_key = (label_año, label_mes, label_dia)
+            
             if key == (mes, año, dia):
                 # Este es el día que fue clickeado
                 bg_color = "#1e3a5f"  # Color azul oscuro para selección
@@ -152,8 +301,11 @@ class CalendarioBasico:
                     text=f"Día seleccionado: {dia:02d}/{mes:02d}/{año}"
                 )
             else:
-                # Restaurar colores normales
-                bg_color = "white"
+                # Restaurar colores basados en eventos
+                if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
+                    bg_color = "#e8f5e9"  # Verde claro para días con eventos
+                else:
+                    bg_color = "white"
                 fg_color = "black"
                 font_weight = "normal"
             
