@@ -4,7 +4,7 @@ from calendar import monthcalendar, month_name
 from datetime import datetime
 
 class CalendarioBasico:
-    def __init__(self, root, on_double_click_callback=None):
+    def __init__(self, root, on_double_click_callback=None, eventos_iniciales=None):
         self.root = root
         self.root.title("Calendario Hospital")
         self.root.geometry("800x600")
@@ -14,7 +14,7 @@ class CalendarioBasico:
         self.año_actual = datetime.now().year
         self.dia_seleccionado = None  # Para rastrear el día seleccionado
         self.labels_dias = {}  # Diccionario para almacenar los labels de los días
-        self.eventos_dias = {}  # Diccionario para almacenar eventos por día
+        self.eventos_dias = eventos_iniciales or {}  # Diccionario para almacenar eventos por día
         self.on_double_click_callback = on_double_click_callback  # Callback para doble click
         
         # Crear interfaz
@@ -122,7 +122,7 @@ class CalendarioBasico:
                     key = (año, mes, dia)
                     if key in self.eventos_dias and self.eventos_dias[key]:
                         # Hay eventos para este día
-                        bg_color = "#e8f5ea"  # Verde claro para días con eventos
+                        bg_color = "#e8f5e9"  # Verde claro para días con eventos
                     else:
                         bg_color = "white"
                     
@@ -130,7 +130,7 @@ class CalendarioBasico:
                     label = tk.Label(self.frame_dias, text=str(dia),
                                    font=("Arial", 10, "normal"),
                                    bg=bg_color,
-                                   fg="black",
+                                   fg="black",  # ¡IMPORTANTE! Texto siempre negro
                                    width=11, height=4,
                                    relief="ridge",
                                    cursor="hand2")  # Cambia el cursor a mano
@@ -161,7 +161,7 @@ class CalendarioBasico:
                                      borderwidth=1, font=("Arial", 9), justify="left")
         self.tooltip_label.pack()
     
-    # ========== AQUÍ AGREGAS LOS NUEVOS MÉTODOS ==========
+    # ========== MÉTODOS PARA GESTIÓN DE EVENTOS ==========
     
     def obtener_eventos_por_dia(self, año, mes, dia):
         """Retorna los eventos de un día específico"""
@@ -191,18 +191,27 @@ class CalendarioBasico:
             label = self.labels_dias[key]
             eventos_key = (año, mes, dia)
             
-            if self.dia_seleccionado == (año, mes, dia):
-                label.config(bg="#1e3a5f")  # Azul oscuro para selección
-                label.config(fg="white")   # Texto blanco cuando está seleccionado
-                
+            # Verificar si este día está actualmente seleccionado
+            es_seleccionado = (self.dia_seleccionado == (año, mes, dia))
+            
+            if es_seleccionado:
+                # Mantener color de selección
+                bg_color = "#1e3a5f"  # Azul oscuro
+                fg_color = "white"    # Texto blanco
+                font_weight = "bold"
             else:
+                # Cambiar color basado en eventos
                 if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
-                    # Cambiar a color verde claro si hay eventos
-                    label.config(bg="#e8f5e9")
+                    bg_color = "#e8f5e9"  # Verde claro para días con eventos
                 else:
-                    # Volver a color blanco si no hay eventos
-                    label.config(bg="white")
-                label.config(fg="white")
+                    bg_color = "white"    # Blanco para días sin eventos
+                fg_color = "black"        # Texto negro
+                font_weight = "normal"
+            
+            # Aplicar colores al label
+            label.config(bg=bg_color, fg=fg_color, font=("Arial", 10, font_weight))
+    
+    # ========== MÉTODOS PARA INTERACCIÓN ==========
     
     def mostrar_tooltip(self, event, año, mes, dia):
         """Muestra un tooltip con información de eventos al pasar el cursor"""
@@ -296,7 +305,7 @@ class CalendarioBasico:
             if key == (mes, año, dia):
                 # Este es el día que fue clickeado
                 bg_color = "#1e3a5f"  # Color azul oscuro para selección
-                fg_color = "white"
+                fg_color = "white"    # Texto blanco cuando está seleccionado
                 font_weight = "bold"
                 
                 # Actualizar información del día seleccionado
@@ -310,7 +319,7 @@ class CalendarioBasico:
                     bg_color = "#e8f5e9"  # Verde claro para días con eventos
                 else:
                     bg_color = "white"
-                fg_color = "black"
+                fg_color = "black"    # ¡IMPORTANTE! Texto siempre negro cuando no está seleccionado
                 font_weight = "normal"
             
             # Aplicar colores al label

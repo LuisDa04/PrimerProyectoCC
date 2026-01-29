@@ -2,10 +2,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 class VentanaDetalle:
-    def __init__(self, parent, año, mes, dia, eventos_existentes=None):
+    def __init__(self, parent, año, mes, dia, db_manager):
         self.ventana = tk.Toplevel(parent)
         self.ventana.title(f"Detalles - {dia:02d}/{mes:02d}/{año}")
-        self.ventana.geometry("550x500")
+        self.ventana.geometry("550x400")  # Reducido de 500 a 400 (menos alto)
         
         # Hacer la ventana modal
         self.ventana.transient(parent)
@@ -15,23 +15,13 @@ class VentanaDetalle:
         self.año = año
         self.mes = mes
         self.dia = dia
-        self.eventos_existentes = eventos_existentes or []  # Eventos ya existentes en este día
+        self.db_manager = db_manager
         
-        # Listas de recursos disponibles (se actualizan según eventos existentes)
-        self.doctores_disponibles = ["Dr. Juan García", "Dra. María López", "Dr. Carlos Rodríguez", "Dra. Ana Martínez"]
-        self.enfermeras_disponibles = ["Enf. Rosa González", "Enf. Jorge Pérez", "Enf. Marta Díaz",
-                                     "Enf. Roberto Castro", "Enf. Patricia Silva", "Enf. Andrés Mora",
-                                     "Enf. Sandra Rojas", "Enf. Francisco Navarro"]
-        self.recursos_disponibles = ["Quirófano 1", "Quirófano 2", "Sala de emergencias", 
-                                   "Consultorio 101", "Consultorio 102",
-                                   "Equipo de rayos X", "Equipo de ultrasonido", "Ambulancia"]
-        
-        # Filtrar recursos ya utilizados en eventos existentes
-        self.filtrar_recursos_usados()
+        # Obtener recursos disponibles desde la base de datos
+        self.actualizar_recursos_disponibles()
         
         # Variables para múltiples enfermeras
         self.enfermeras_seleccionadas = []
-        self.frame_enfermeras = None
         
         # Crear la interfaz
         self.crear_interfaz()
@@ -39,28 +29,17 @@ class VentanaDetalle:
         # Centrar la ventana
         self.centrar_ventana(parent)
     
-    def filtrar_recursos_usados(self):
-        """Filtra los recursos ya utilizados en eventos existentes"""
-        for evento in self.eventos_existentes:
-            # Filtrar doctores
-            if 'doctor' in evento and evento['doctor'] in self.doctores_disponibles:
-                self.doctores_disponibles.remove(evento['doctor'])
-            
-            # Filtrar enfermeras
-            if 'enfermeras' in evento:
-                for enfermera in evento['enfermeras']:
-                    if enfermera in self.enfermeras_disponibles:
-                        self.enfermeras_disponibles.remove(enfermera)
-            elif 'enfermera' in evento and evento['enfermera'] in self.enfermeras_disponibles:
-                self.enfermeras_disponibles.remove(evento['enfermera'])
-            
-            # Filtrar recursos
-            if 'recurso' in evento and evento['recurso'] in self.recursos_disponibles:
-                self.recursos_disponibles.remove(evento['recurso'])
-            elif 'recursos' in evento:
-                for recurso in evento['recursos']:
-                    if recurso in self.recursos_disponibles:
-                        self.recursos_disponibles.remove(recurso)
+    def actualizar_recursos_disponibles(self):
+        """Actualiza las listas de recursos disponibles desde la base de datos"""
+        self.doctores_disponibles = self.db_manager.obtener_recursos_disponibles(
+            self.año, self.mes, self.dia, "doctor"
+        )
+        self.enfermeras_disponibles = self.db_manager.obtener_recursos_disponibles(
+            self.año, self.mes, self.dia, "enfermera"
+        )
+        self.recursos_disponibles = self.db_manager.obtener_recursos_disponibles(
+            self.año, self.mes, self.dia, "recurso"
+        )
     
     def crear_interfaz(self):
         # Frame principal con scrollbar
@@ -112,7 +91,7 @@ class VentanaDetalle:
         self.combo_evento.set("Seleccione un evento")
         self.combo_evento.bind("<<ComboboxSelected>>", self.cambiar_evento)
         
-        # 2. Combobox para Doctor
+        # 2. Combobox para Doctor (usando base de datos)
         tk.Label(frame_combobox, text="Doctor:", 
                 font=("Arial", 10, "bold")).pack(anchor="w", pady=(0, 5))
         
@@ -122,7 +101,11 @@ class VentanaDetalle:
                                         width=40,
                                         font=("Arial", 10))
         self.combo_doctor.pack(fill="x", pady=(0, 10))
-        self.combo_doctor.set("Seleccione un doctor")
+        if self.doctores_disponibles:
+            self.combo_doctor.set("Seleccione un doctor")
+        else:
+            self.combo_doctor.set("No hay doctores disponibles")
+            self.combo_doctor.config(state="disabled")
         
         # Frame para enfermeras (dinámico)
         self.frame_enfermeras_container = tk.Frame(frame_combobox)
@@ -139,7 +122,11 @@ class VentanaDetalle:
                                           width=40,
                                           font=("Arial", 10))
         self.combo_enfermera.pack(fill="x", pady=(0, 5))
-        self.combo_enfermera.set("Seleccione enfermera")
+        if self.enfermeras_disponibles:
+            self.combo_enfermera.set("Seleccione enfermera")
+        else:
+            self.combo_enfermera.set("No hay enfermeras disponibles")
+            self.combo_enfermera.config(state="disabled")
         
         # Frame para segunda enfermera (oculto inicialmente)
         self.frame_segunda_enfermera = tk.Frame(self.frame_enfermeras_container)
@@ -161,7 +148,11 @@ class VentanaDetalle:
                                          width=40,
                                          font=("Arial", 10))
         self.combo_recursos.pack(fill="x", pady=(0, 10))
-        self.combo_recursos.set("Seleccione recurso")
+        if self.recursos_disponibles:
+            self.combo_recursos.set("Seleccione recurso")
+        else:
+            self.combo_recursos.set("No hay recursos disponibles")
+            self.combo_recursos.config(state="disabled")
         
         # Frame para segundo recurso (oculto inicialmente)
         self.frame_segundo_recurso = tk.Frame(frame_combobox)
@@ -173,18 +164,13 @@ class VentanaDetalle:
                                                 width=40,
                                                 font=("Arial", 10))
         
-        # Área para notas (más pequeña)
-        tk.Label(self.frame_scrollable, text="Notas adicionales:", 
-                font=("Arial", 10, "bold")).pack(anchor="w", pady=(10, 5))
+        # ========== ZONA DE NOTAS ELIMINADA ==========
+        # Aquí se encontraba el código para el área de notas
+        # tk.Label(self.frame_scrollable, text="Notas adicionales:", ...)
+        # self.texto_notas = tk.Text(frame_texto, height=4, width=50)
+        # =============================================
         
-        # Frame para el texto con altura reducida
-        frame_texto = tk.Frame(self.frame_scrollable)
-        frame_texto.pack(fill="both", expand=True)
-        
-        self.texto_notas = tk.Text(frame_texto, height=4, width=50)
-        self.texto_notas.pack(fill="both", expand=True)
-        
-        # Frame para botones
+        # Frame para botones (ahora más arriba porque eliminamos notas)
         frame_botones = tk.Frame(self.frame_scrollable)
         frame_botones.pack(fill="x", pady=(20, 0))
         
@@ -214,57 +200,84 @@ class VentanaDetalle:
         self.combo_enfermera.set("Seleccione enfermera")
         self.combo_recursos.set("Seleccione recurso")
         
+        # Habilitar combobox según disponibilidad
+        self.combo_enfermera.config(state="readonly" if self.enfermeras_disponibles else "disabled")
+        self.combo_recursos.config(state="readonly" if self.recursos_disponibles else "disabled")
+        
         # Configurar según el tipo de evento
         if evento == "Consulta general":
             self.label_enfermeras.config(text="Enfermera:")
-            self.combo_enfermera.config(values=self.enfermeras_disponibles)
             # Filtrar solo consultorios para recursos
             recursos_filtrados = [r for r in self.recursos_disponibles if "Consultorio" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione consultorio")
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione consultorio")
+            else:
+                self.combo_recursos.config(values=["No hay consultorios disponibles"], state="disabled")
+                self.combo_recursos.set("No hay consultorios disponibles")
             
         elif evento == "Cirugía programada":
             self.label_enfermeras.config(text="Primera enfermera:")
             # Mostrar segunda enfermera
-            self.label_segunda_enfermera.pack(anchor="w", pady=(5, 5))
-            self.combo_segunda_enfermera.pack(fill="x", pady=(0, 5))
-            self.combo_segunda_enfermera.set("Seleccione segunda enfermera")
-            self.frame_segunda_enfermera.pack(fill="x", pady=(0, 10))
+            if len(self.enfermeras_disponibles) >= 2:
+                self.label_segunda_enfermera.pack(anchor="w", pady=(5, 5))
+                self.combo_segunda_enfermera.pack(fill="x", pady=(0, 5))
+                self.combo_segunda_enfermera.set("Seleccione segunda enfermera")
+                self.frame_segunda_enfermera.pack(fill="x", pady=(0, 10))
+            else:
+                messagebox.showwarning("Advertencia", "No hay suficientes enfermeras disponibles para cirugía")
+            
             # Filtrar solo quirófanos para recursos
             recursos_filtrados = [r for r in self.recursos_disponibles if "Quirófano" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione quirófano")
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione quirófano")
+            else:
+                self.combo_recursos.config(values=["No hay quirófanos disponibles"], state="disabled")
+                self.combo_recursos.set("No hay quirófanos disponibles")
             
         elif evento == "Emergencia":
             self.label_enfermeras.config(text="Primera enfermera:")
             # Mostrar segunda enfermera
-            self.label_segunda_enfermera.pack(anchor="w", pady=(5, 5))
-            self.combo_segunda_enfermera.pack(fill="x", pady=(0, 5))
-            self.combo_segunda_enfermera.set("Seleccione segunda enfermera")
-            self.frame_segunda_enfermera.pack(fill="x", pady=(0, 10))
+            if len(self.enfermeras_disponibles) >= 2:
+                self.label_segunda_enfermera.pack(anchor="w", pady=(5, 5))
+                self.combo_segunda_enfermera.pack(fill="x", pady=(0, 5))
+                self.combo_segunda_enfermera.set("Seleccione segunda enfermera")
+                self.frame_segunda_enfermera.pack(fill="x", pady=(0, 10))
+            else:
+                messagebox.showwarning("Advertencia", "No hay suficientes enfermeras disponibles para emergencia")
             
             # Mostrar segundo recurso (ambulancia)
             self.label_segundo_recurso.pack(anchor="w", pady=(5, 5))
+            recursos_ambulancia = [r for r in self.recursos_disponibles if "Ambulancia" in r]
+            if recursos_ambulancia:
+                self.combo_segundo_recurso.config(values=recursos_ambulancia, state="readonly")
+                self.combo_segundo_recurso.set("Seleccione ambulancia")
+            else:
+                self.combo_segundo_recurso.config(values=["No hay ambulancias disponibles"], state="disabled")
+                self.combo_segundo_recurso.set("No hay ambulancias disponibles")
             self.combo_segundo_recurso.pack(fill="x", pady=(0, 5))
-            self.combo_segundo_recurso.set("Seleccione ambulancia")
             self.frame_segundo_recurso.pack(fill="x", pady=(0, 10))
             
             # Filtrar recursos para emergencia
             recursos_filtrados = [r for r in self.recursos_disponibles if "Quirófano" in r or "Sala de emergencias" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione quirófano/sala emergencias")
-            
-            # Filtrar segundo recurso para ambulancia
-            recursos_ambulancia = [r for r in self.recursos_disponibles if "Ambulancia" in r]
-            self.combo_segundo_recurso.config(values=recursos_ambulancia)
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione quirófano/sala emergencias")
+            else:
+                self.combo_recursos.config(values=["No hay recursos disponibles"], state="disabled")
+                self.combo_recursos.set("No hay recursos disponibles")
             
         elif evento == "Chequeo rutinario":
             self.label_enfermeras.config(text="Enfermera:")
-            self.combo_enfermera.config(values=self.enfermeras_disponibles)
             # Filtrar solo consultorios para recursos
             recursos_filtrados = [r for r in self.recursos_disponibles if "Consultorio" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione consultorio")
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione consultorio")
+            else:
+                self.combo_recursos.config(values=["No hay consultorios disponibles"], state="disabled")
+                self.combo_recursos.set("No hay consultorios disponibles")
             
         elif evento == "Terapia":
             self.label_enfermeras.config(text="Enfermera:")
@@ -273,28 +286,37 @@ class VentanaDetalle:
             self.combo_enfermera.config(state="disabled")
             # Filtrar solo consultorios para recursos
             recursos_filtrados = [r for r in self.recursos_disponibles if "Consultorio" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione consultorio")
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione consultorio")
+            else:
+                self.combo_recursos.config(values=["No hay consultorios disponibles"], state="disabled")
+                self.combo_recursos.set("No hay consultorios disponibles")
             
         elif evento == "Examenes Medicos":
             self.label_enfermeras.config(text="Enfermera:")
-            self.combo_enfermera.config(values=self.enfermeras_disponibles)
-            self.combo_enfermera.config(state="readonly")
+            self.combo_enfermera.config(state="readonly" if self.enfermeras_disponibles else "disabled")
             self.combo_enfermera.set("Seleccione enfermera")
             # Mostrar segundo recurso (equipo)
             self.label_segundo_recurso.pack(anchor="w", pady=(5, 5))
+            recursos_equipos = [r for r in self.recursos_disponibles if "Equipo" in r]
+            if recursos_equipos:
+                self.combo_segundo_recurso.config(values=recursos_equipos, state="readonly")
+                self.combo_segundo_recurso.set("Seleccione equipo")
+            else:
+                self.combo_segundo_recurso.config(values=["No hay equipos disponibles"], state="disabled")
+                self.combo_segundo_recurso.set("No hay equipos disponibles")
             self.combo_segundo_recurso.pack(fill="x", pady=(0, 5))
-            self.combo_segundo_recurso.set("Seleccione equipo")
             self.frame_segundo_recurso.pack(fill="x", pady=(0, 10))
             
             # Filtrar recursos para exámenes
             recursos_filtrados = [r for r in self.recursos_disponibles if "Consultorio" in r]
-            self.combo_recursos.config(values=recursos_filtrados)
-            self.combo_recursos.set("Seleccione consultorio")
-            
-            # Filtrar segundo recurso para equipos
-            recursos_equipos = [r for r in self.recursos_disponibles if "Equipo" in r]
-            self.combo_segundo_recurso.config(values=recursos_equipos)
+            if recursos_filtrados:
+                self.combo_recursos.config(values=recursos_filtrados, state="readonly")
+                self.combo_recursos.set("Seleccione consultorio")
+            else:
+                self.combo_recursos.config(values=["No hay consultorios disponibles"], state="disabled")
+                self.combo_recursos.set("No hay consultorios disponibles")
     
     def centrar_ventana(self, parent):
         """Centra la ventana emergente respecto a la ventana padre"""
@@ -327,17 +349,18 @@ class VentanaDetalle:
             messagebox.showerror("Error", "Por favor seleccione un tipo de evento")
             return False
         
-        if doctor == "Seleccione un doctor":
+        if doctor in ["Seleccione un doctor", "No hay doctores disponibles"]:
             messagebox.showerror("Error", "Por favor seleccione un doctor")
             return False
         
         if evento in ["Consulta general", "Chequeo rutinario", "Examenes Medicos"]:
-            if enfermera == "Seleccione enfermera":
+            if enfermera in ["Seleccione enfermera", "No hay enfermeras disponibles"]:
                 messagebox.showerror("Error", "Por favor seleccione una enfermera")
                 return False
         
         if evento == "Cirugía programada":
-            if enfermera == "Seleccione enfermera" or self.combo_segunda_enfermera.get() == "Seleccione segunda enfermera":
+            if (enfermera in ["Seleccione enfermera", "No hay enfermeras disponibles"] or 
+                self.combo_segunda_enfermera.get() in ["Seleccione segunda enfermera", "No hay enfermeras disponibles"]):
                 messagebox.showerror("Error", "Por favor seleccione dos enfermeras")
                 return False
             if enfermera == self.combo_segunda_enfermera.get():
@@ -345,27 +368,29 @@ class VentanaDetalle:
                 return False
         
         if evento == "Emergencia":
-            if enfermera == "Seleccione enfermera" or self.combo_segunda_enfermera.get() == "Seleccione segunda enfermera":
+            if (enfermera in ["Seleccione enfermera", "No hay enfermeras disponibles"] or 
+                self.combo_segunda_enfermera.get() in ["Seleccione segunda enfermera", "No hay enfermeras disponibles"]):
                 messagebox.showerror("Error", "Por favor seleccione dos enfermeras")
                 return False
-            if self.combo_segundo_recurso.get() == "Seleccione ambulancia":
+            if self.combo_segundo_recurso.get() in ["Seleccione ambulancia", "No hay ambulancias disponibles"]:
                 messagebox.showerror("Error", "Por favor seleccione una ambulancia")
                 return False
         
         if evento == "Examenes Medicos":
-            if self.combo_segundo_recurso.get() == "Seleccione equipo":
+            if self.combo_segundo_recurso.get() in ["Seleccione equipo", "No hay equipos disponibles"]:
                 messagebox.showerror("Error", "Por favor seleccione un equipo médico")
                 return False
         
         # Validar que el recurso principal esté seleccionado
-        if recurso == "Seleccione recurso" or recurso.startswith("Seleccione"):
+        if recurso in ["Seleccione recurso", "No hay recursos disponibles", "Seleccione consultorio", 
+                      "Seleccione quirófano", "Seleccione quirófano/sala emergencias"]:
             messagebox.showerror("Error", "Por favor seleccione el recurso principal")
             return False
         
         return True
     
     def guardar(self):
-        """Función para guardar los datos"""
+        """Función para guardar los datos en la base de datos"""
         evento = self.combo_evento.get()
         
         # Validar selecciones
@@ -376,13 +401,12 @@ class VentanaDetalle:
         doctor = self.combo_doctor.get()
         enfermera = self.combo_enfermera.get()
         recurso = self.combo_recursos.get()
-        notas = self.texto_notas.get("1.0", "end-1c")
         
         # Crear estructura de datos según el tipo de evento
         datos_evento = {
             "evento": evento,
             "doctor": doctor,
-            "notas": notas.strip() if notas.strip() else ""
+            "notas": ""  # Notas vacías ya que eliminamos el campo
         }
         
         # Agregar enfermeras según el tipo de evento
@@ -405,29 +429,8 @@ class VentanaDetalle:
         else:
             datos_evento["recurso"] = recurso
         
-        # Mostrar en consola
-        print(f"\n=== Guardando datos para {self.dia:02d}/{self.mes:02d}/{self.año} ===")
-        print(f"Evento: {evento}")
-        print(f"Doctor: {doctor}")
-        
-        if "enfermeras" in datos_evento:
-            print(f"Enfermeras: {', '.join(datos_evento['enfermeras'])}")
-        elif "enfermera" in datos_evento:
-            print(f"Enfermera: {datos_evento['enfermera']}")
-        
-        if "recursos" in datos_evento:
-            print(f"Recursos: {', '.join(datos_evento['recursos'])}")
-        else:
-            print(f"Recurso: {datos_evento['recurso']}")
-        
-        if datos_evento["notas"]:
-            print(f"Notas: {datos_evento['notas']}")
-        
-        print("=" * 50)
-        print("✓ Datos guardados exitosamente")
-        
-        # Guardar en variable para retornar
+        # Guardar el evento para retornarlo
         self.evento_guardado = datos_evento
         
-        # Cerrar la ventana después de guardar
+        # Cerrar la ventana
         self.ventana.destroy()
