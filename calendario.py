@@ -1,13 +1,13 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from calendar import monthcalendar, month_name
 from datetime import datetime
 
 class CalendarioBasico:
-    def __init__(self, root, on_double_click_callback=None, eventos_iniciales=None):
+    def __init__(self, root, on_double_click_callback=None, on_right_click_callback=None, eventos_iniciales=None):
         self.root = root
         self.root.title("Calendario Hospital")
-        self.root.geometry("800x600")
+        self.root.geometry("800x650")
         
         # Variables
         self.mes_actual = datetime.now().month
@@ -16,6 +16,7 @@ class CalendarioBasico:
         self.labels_dias = {}  # Diccionario para almacenar los labels de los días
         self.eventos_dias = eventos_iniciales or {}  # Diccionario para almacenar eventos por día
         self.on_double_click_callback = on_double_click_callback  # Callback para doble click
+        self.on_right_click_callback = on_right_click_callback # Callback para doble click
         
         # Crear interfaz
         self.crear_interfaz()
@@ -58,6 +59,17 @@ class CalendarioBasico:
         self.combo_año.set(self.año_actual)
         self.combo_año.bind("<<ComboboxSelected>>", self.cambiar_mes)
         
+         # Botón "Día Siguiente"
+        frame_botones_dia = tk.Frame(self.root, bg="#f0f8ff")
+        frame_botones_dia.pack(fill="x", padx=20, pady=5)
+        
+        self.btn_dia_siguiente = tk.Button(frame_botones_dia, text="Día Siguiente →",
+                                        command=self.dia_siguiente,
+                                        bg="#4CAF50", fg="white",
+                                        font=("Arial", 10, "bold"),
+                                        width=15, height=2)
+        self.btn_dia_siguiente.pack(side="right", padx=5)
+            
         # Frame para el calendario
         self.frame_calendario = tk.Frame(self.root, bg="#f0f8ff")
         self.frame_calendario.pack(fill="both", expand=True, padx=20, pady=10)
@@ -143,6 +155,9 @@ class CalendarioBasico:
                     
                     # Asignar evento de doble clic
                     label.bind("<Double-Button-1>", lambda e, m=mes, a=año, d=dia: self.doble_click_dia(m, a, d))
+                    
+                    # Asignar evento de clic derecho (NUEVO)
+                    label.bind("<Button-3>", lambda e, m=mes, a=año, d=dia: self.clic_derecho_dia(m, a, d))
                     
                     # Asignar eventos para tooltip
                     label.bind("<Enter>", lambda e, m=mes, a=año, d=dia: self.mostrar_tooltip(e, a, m, d))
@@ -355,4 +370,76 @@ class CalendarioBasico:
         if self.dia_seleccionado:
             año, mes, dia = self.dia_seleccionado
             return f"{dia:02d}/{mes:02d}/{año}"
-        return None
+        return None 
+    
+    def clic_derecho_dia(self, mes, año, dia):
+        """Maneja el clic derecho en un día"""
+        # Actualizar el día seleccionado
+        self.dia_seleccionado = (año, mes, dia)
+        self.label_seleccion.config(text=f"Día seleccionado: {dia:02d}/{mes:02d}/{año}")
+        
+        # Cambiar color del día seleccionado
+        self.seleccionar_dia(mes, año, dia)
+        
+        # Llamar al callback de clic derecho si existe
+        if hasattr(self, 'on_right_click_callback'):
+            self.on_right_click_callback(año, mes, dia)
+            
+    def dia_siguiente(self):
+        """Avanza al día siguiente del día seleccionado"""
+        if not self.dia_seleccionado:
+            messagebox.showinfo("Información", "Por favor seleccione un día primero (clic derecho)")
+            return
+        
+        año, mes, dia = self.dia_seleccionado
+        
+        # Calcular el día siguiente
+        from datetime import datetime, timedelta
+        try:
+            fecha_actual = datetime(año, mes, dia)
+            fecha_siguiente = fecha_actual + timedelta(days=1)
+            
+            nuevo_año = fecha_siguiente.year
+            nuevo_mes = fecha_siguiente.month
+            nuevo_dia = fecha_siguiente.day
+            
+            # Verificar si hay eventos en el día actual
+            key = (año, mes, dia)
+            tiene_eventos = key in self.eventos_dias and self.eventos_dias[key]
+            
+            if tiene_eventos:
+                # Llamar al callback para manejar eventos (se implementará en main.py)
+                if hasattr(self, 'on_dia_siguiente_con_eventos_callback'):
+                    self.on_dia_siguiente_con_eventos_callback(año, mes, dia, self.eventos_dias[key])
+                else:
+                    messagebox.showinfo("Eventos", 
+                                    f"El día {dia:02d}/{mes:02d}/{año} tiene eventos.\n"
+                                    f"Seleccionando día siguiente: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}")
+            else:
+                # Solo avanzar al día siguiente
+                messagebox.showinfo("Día Siguiente", 
+                                f"Avanzando al día siguiente:\n"
+                                f"{dia:02d}/{mes:02d}/{año} → {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}")
+            
+            # Verificar si el nuevo día está en el mes actual mostrado
+            if nuevo_mes == self.mes_actual and nuevo_año == self.año_actual:
+                # Seleccionar el nuevo día
+                self.dia_seleccionado = (nuevo_año, nuevo_mes, nuevo_dia)
+                self.label_seleccion.config(
+                    text=f"Día seleccionado: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}"
+                )
+                self.seleccionar_dia(nuevo_mes, nuevo_año, nuevo_dia)
+            else:
+                # Cambiar al mes del día siguiente
+                self.mes_actual = nuevo_mes
+                self.año_actual = nuevo_año
+                self.combo_mes.set(month_name[nuevo_mes])
+                self.combo_año.set(nuevo_año)
+                self.mostrar_calendario(nuevo_mes, nuevo_año)
+                self.dia_seleccionado = (nuevo_año, nuevo_mes, nuevo_dia)
+                self.label_seleccion.config(
+                    text=f"Día seleccionado: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}"
+                )
+                
+        except ValueError as e:
+            messagebox.showerror("Error", f"No se puede calcular el día siguiente: {e}")

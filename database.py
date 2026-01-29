@@ -325,3 +325,32 @@ class DatabaseManager:
                 "eventos_por_tipo": eventos_por_tipo,
                 "doctores_ocupados": doctores_ocupados
             }
+    
+    def eliminar_eventos_por_dia(self, año, mes, dia, indices=None):
+        """Elimina eventos de un día específico"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            if indices is None:
+                # Eliminar todos los eventos del día
+                cursor.execute('''
+                    DELETE FROM eventos 
+                    WHERE año = ? AND mes = ? AND dia = ?
+                ''', (año, mes, dia))
+            else:
+                # Obtener IDs de los eventos del día
+                cursor.execute('''
+                    SELECT id FROM eventos 
+                    WHERE año = ? AND mes = ? AND dia = ?
+                    ORDER BY fecha_creacion
+                ''', (año, mes, dia))
+                
+                ids = [row[0] for row in cursor.fetchall()]
+                
+                # Eliminar solo los eventos en los índices especificados
+                for i in indices:
+                    if i < len(ids):
+                        cursor.execute("DELETE FROM eventos WHERE id = ?", (ids[i],))
+            
+            conn.commit()
+            return cursor.rowcount
