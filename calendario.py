@@ -6,7 +6,7 @@ from datetime import datetime
 class CalendarioBasico:
     def __init__(self, root, on_double_click_callback=None, on_right_click_callback=None, eventos_iniciales=None):
         self.root = root
-        self.root.title("Calendario Hospital")
+        self.root.title("Hospital")
         self.root.geometry("800x650")
         
         # Variables

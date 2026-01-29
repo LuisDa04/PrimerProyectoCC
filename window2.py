@@ -213,7 +213,6 @@ class VentanaEliminarEventos:
         # Obtener eventos seleccionados para eliminar
         eventos_a_eliminar = [self.eventos[i] for i in seleccionados]
         
-        # Aquí deberías implementar la lógica para eliminar de la base de datos
         # Por ahora solo notificamos
         for i, evento in enumerate(eventos_a_eliminar, 1):
             print(f"Eliminando evento {i}: {evento.get('evento', 'Sin nombre')}")
@@ -221,8 +220,6 @@ class VentanaEliminarEventos:
         # Llamar al callback para notificar eliminación
         if self.eliminar_callback:
             self.eliminar_callback(self.año, self.mes, self.dia, seleccionados)
-        
-        messagebox.showinfo("Éxito", f"{len(seleccionados)} evento(s) eliminados correctamente")
         
         # Cerrar la ventana
         self.ventana.destroy()
