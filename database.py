@@ -3,18 +3,16 @@ import os
 from datetime import datetime
 
 class DatabaseManager:
-    def __init__(self, db_name="calendario_hospital.db"):
+    def __init__(self, db_name="hospital.db"):
         self.db_name = db_name
         self.init_database()
     
     def get_connection(self):
-        """Crea y retorna una conexión a la base de datos"""
         conn = sqlite3.connect(self.db_name)
         conn.row_factory = sqlite3.Row  # Para acceder a las columnas por nombre
         return conn
     
     def init_database(self):
-        """Inicializa la base de datos con las tablas necesarias"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             
@@ -52,7 +50,6 @@ class DatabaseManager:
             conn.commit()
     
     def insertar_datos_iniciales(self, cursor):
-        """Inserta datos iniciales en la base de datos"""
         # Verificar si ya hay datos
         cursor.execute("SELECT COUNT(*) FROM configuraciones WHERE tipo = 'doctor'")
         if cursor.fetchone()[0] == 0:
@@ -80,7 +77,6 @@ class DatabaseManager:
                              ("recurso", recurso))
     
     def guardar_evento(self, año, mes, dia, datos_evento):
-        """Guarda un evento en la base de datos"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             
@@ -118,7 +114,6 @@ class DatabaseManager:
             return cursor.lastrowid
     
     def obtener_eventos_dia(self, año, mes, dia):
-        """Obtiene todos los eventos de un día específico"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute('''
@@ -164,7 +159,6 @@ class DatabaseManager:
             return eventos
     
     def obtener_eventos_mes(self, año, mes):
-        """Obtiene todos los eventos de un mes específico"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute('''
@@ -214,7 +208,6 @@ class DatabaseManager:
             return eventos_por_dia
     
     def obtener_recursos_disponibles(self, año, mes, dia, tipo_recurso):
-        """Obtiene recursos disponibles para un día específico"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             
@@ -258,41 +251,13 @@ class DatabaseManager:
             return recursos_disponibles
     
     def eliminar_evento(self, evento_id):
-        """Elimina un evento por su ID"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM eventos WHERE id = ?", (evento_id,))
             conn.commit()
             return cursor.rowcount > 0
     
-    def exportar_a_csv(self, archivo="eventos_exportados.csv"):
-        """Exporta todos los eventos a un archivo CSV"""
-        import csv
-        
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute('''
-                SELECT año, mes, dia, tipo_evento, doctor, enfermera, enfermera2, 
-                       recurso1, recurso2, notas, fecha_creacion 
-                FROM eventos ORDER BY año, mes, dia
-            ''')
-            
-            with open(archivo, 'w', newline='', encoding='utf-8') as f:
-                writer = csv.writer(f)
-                # Escribir encabezados
-                writer.writerow(['Año', 'Mes', 'Día', 'Evento', 'Doctor', 'Enfermera 1', 
-                               'Enfermera 2', 'Recurso 1', 'Recurso 2', 'Notas', 'Fecha Creación'])
-                
-                # Escribir datos
-                for row in cursor.fetchall():
-                    writer.writerow([row['año'], row['mes'], row['dia'], row['tipo_evento'],
-                                   row['doctor'], row['enfermera'], row['enfermera2'],
-                                   row['recurso1'], row['recurso2'], row['notas'], row['fecha_creacion']])
-            
-            return archivo
-    
     def obtener_estadisticas(self):
-        """Obtiene estadísticas de uso"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             
@@ -327,7 +292,6 @@ class DatabaseManager:
             }
     
     def eliminar_eventos_por_dia(self, año, mes, dia, indices=None):
-        """Elimina eventos de un día específico"""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             

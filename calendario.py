@@ -59,7 +59,7 @@ class CalendarioBasico:
         self.combo_año.set(self.año_actual)
         self.combo_año.bind("<<ComboboxSelected>>", self.cambiar_mes)
         
-         # Botón "Día Siguiente"
+        # Botón "Día Siguiente"
         frame_botones_dia = tk.Frame(self.root, bg="#f0f8ff")
         frame_botones_dia.pack(fill="x", padx=20, pady=5)
         
@@ -176,7 +176,6 @@ class CalendarioBasico:
                                      borderwidth=1, font=("Arial", 9), justify="left")
         self.tooltip_label.pack()
     
-    # ========== MÉTODOS PARA GESTIÓN DE EVENTOS ==========
     
     def obtener_eventos_por_dia(self, año, mes, dia):
         """Retorna los eventos de un día específico"""
@@ -226,7 +225,6 @@ class CalendarioBasico:
             # Aplicar colores al label
             label.config(bg=bg_color, fg=fg_color, font=("Arial", 10, font_weight))
     
-    # ========== MÉTODOS PARA INTERACCIÓN ==========
     
     def mostrar_tooltip(self, event, año, mes, dia):
         """Muestra un tooltip con información de eventos al pasar el cursor"""
@@ -254,11 +252,9 @@ class CalendarioBasico:
             self.tooltip.geometry(f"+{x}+{y}")
     
     def ocultar_tooltip(self, event):
-        """Oculta el tooltip"""
         self.tooltip.withdraw()
     
     def mostrar_eventos_dia(self, año, mes, dia):
-        """Muestra todos los eventos de un día en una ventana emergente"""
         key = (año, mes, dia)
         
         if key in self.eventos_dias and self.eventos_dias[key]:

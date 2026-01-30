@@ -35,7 +35,6 @@ class AplicacionPrincipal:
         self.root.mainloop()
     
     def crear_menu(self):
-        """Crea un menú para exportar datos y ver estadísticas"""
         menubar = tk.Menu(self.root)
         self.root.config(menu=menubar)
         
@@ -47,7 +46,6 @@ class AplicacionPrincipal:
         menu_archivo.add_command(label="Salir", command=self.root.quit)
     
     def cargar_eventos_desde_db(self):
-        """Carga todos los eventos desde la base de datos"""
         # Obtener el mes y año actual
         hoy = datetime.now()
         año_actual = hoy.year
@@ -65,11 +63,10 @@ class AplicacionPrincipal:
         return eventos_calendario
     
     def on_doble_click_dia(self, año, mes, dia):
-        """Callback para manejar doble clic en un día del calendario"""
         print(f"Doble clic en: {dia:02d}/{mes:02d}/{año}")
         
         # Obtener eventos existentes para este día desde la base de datos
-        eventos_existentes = self.db_manager.obtener_eventos_dia(año, mes, dia)
+        # eventos_existentes = self.db_manager.obtener_eventos_dia(año, mes, dia)
         
         # Crear ventana emergente
         ventana = VentanaDetalle(self.root, año, mes, dia, self.db_manager)
@@ -82,7 +79,6 @@ class AplicacionPrincipal:
             self.guardar_evento(año, mes, dia, ventana.evento_guardado)
     
     def on_clic_derecho_dia(self, año, mes, dia):
-        """Callback para manejar clic derecho en un día del calendario"""
         print(f"Clic derecho en: {dia:02d}/{mes:02d}/{año}")
         # Aquí podrías agregar más funcionalidades si necesitas
     
@@ -97,11 +93,7 @@ class AplicacionPrincipal:
         )
     
     def eliminar_eventos_callback(self, año, mes, dia, indices_eventos):
-        """Callback cuando se eliminan eventos"""
         print(f"Eliminando {len(indices_eventos)} evento(s) de {dia:02d}/{mes:02d}/{año}")
-        
-        # Aquí deberías implementar la lógica para eliminar de la base de datos
-        # Por ahora solo actualizamos el calendario en memoria
         
         # Obtener eventos actuales
         key = (año, mes, dia)
@@ -126,7 +118,6 @@ class AplicacionPrincipal:
                           f"Se eliminaron {len(indices_eventos)} evento(s) correctamente.")
     
     def guardar_evento(self, año, mes, dia, datos_evento):
-        """Callback para guardar un evento"""
         # Guardar en la base de datos
         evento_id = self.db_manager.guardar_evento(año, mes, dia, datos_evento)
         
@@ -145,7 +136,6 @@ class AplicacionPrincipal:
 
     
     def mostrar_estadisticas(self):
-        """Muestra estadísticas de uso"""
         stats = self.db_manager.obtener_estadisticas()
         
         mensaje = f"Estadísticas del Sistema:\n\n"
