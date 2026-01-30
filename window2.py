@@ -156,7 +156,7 @@ class VentanaEliminarEventos:
         btn_cancelar.pack(side="right", padx=5)
         
         # Botón para eliminar seleccionados
-        btn_eliminar = tk.Button(frame_botones, text="Eliminar Seleccionados",
+        btn_eliminar = tk.Button(frame_botones, text="Eliminar",
                                 command=self.eliminar_seleccionados,
                                 bg="#4CAF50", fg="white",
                                 font=("Arial", 10), width=15)

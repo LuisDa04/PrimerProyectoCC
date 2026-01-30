@@ -42,7 +42,6 @@ class AplicacionPrincipal:
         menu_archivo = tk.Menu(menubar, tearoff=0)
         menubar.add_cascade(label="Archivo", menu=menu_archivo)
         
-        menu_archivo.add_command(label="Exportar a CSV", command=self.exportar_a_csv)
         menu_archivo.add_separator()
         menu_archivo.add_command(label="Ver Estadísticas", command=self.mostrar_estadisticas)
         menu_archivo.add_command(label="Salir", command=self.root.quit)
@@ -143,12 +142,7 @@ class AplicacionPrincipal:
                 else:
                     print(f"  {key}: {value}")
             print("-" * 50)
-    
-    def exportar_a_csv(self):
-        """Exporta los datos a CSV"""
-        archivo = self.db_manager.exportar_a_csv()
-        messagebox.showinfo("Exportación Completada", 
-                          f"Datos exportados a: {archivo}")
+
     
     def mostrar_estadisticas(self):
         """Muestra estadísticas de uso"""
