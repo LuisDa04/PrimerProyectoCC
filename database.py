@@ -125,6 +125,7 @@ class DatabaseManager:
             eventos = []
             for row in cursor.fetchall():
                 evento = {
+                    "id": row["id"],
                     "evento": row["tipo_evento"],
                     "doctor": row["doctor"],
                     "notas": row["notas"]
@@ -157,6 +158,16 @@ class DatabaseManager:
                 eventos.append(evento)
             
             return eventos
+        
+    def eliminar_eventos_por_ids(self, ids):
+        if not ids:
+            return 0
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            placeholders = ','.join('?' * len(ids))
+            cursor.execute(f"DELETE FROM eventos WHERE id IN ({placeholders})", ids)
+            conn.commit()
+            return cursor.rowcount
     
     def obtener_eventos_mes(self, año, mes):
         with self.get_connection() as conn:
@@ -174,6 +185,7 @@ class DatabaseManager:
                     eventos_por_dia[dia] = []
                 
                 evento = {
+                    "id": row["id"],
                     "evento": row["tipo_evento"],
                     "doctor": row["doctor"],
                     "notas": row["notas"]

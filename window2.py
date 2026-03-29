@@ -3,18 +3,6 @@ from tkinter import ttk, messagebox
 
 class VentanaEliminarEventos:
     def __init__(self, parent, año, mes, dia, eventos, db_manager, eliminar_callback=None):
-        """
-        Ventana para mostrar y eliminar eventos de un día
-        
-        Args:
-            parent: Ventana padre
-            año: Año del día
-            mes: Mes del día
-            dia: Día del mes
-            eventos: Lista de eventos a mostrar
-            db_manager: Instancia de DatabaseManager
-            eliminar_callback: Callback para notificar eliminación
-        """
         self.ventana = tk.Toplevel(parent)
         self.ventana.title(f"Eliminar Eventos - {dia:02d}/{mes:02d}/{año}")
         self.ventana.geometry("600x500")
@@ -194,32 +182,26 @@ class VentanaEliminarEventos:
             var.set(False)
     
     def eliminar_seleccionados(self):
-        """Elimina los eventos seleccionados"""
-        # Contar eventos seleccionados
-        seleccionados = [i for i, var in enumerate(self.vars_checkboxes) if var.get()]
-        
-        if not seleccionados:
+        seleccionados_ids = []
+        for i, var in enumerate(self.vars_checkboxes):
+            if var.get():
+                # Obtener el ID del evento
+                evento_id = self.eventos[i].get("id")
+                if evento_id:
+                    seleccionados_ids.append(evento_id)
+        if not seleccionados_ids:
             messagebox.showwarning("Advertencia", "No hay eventos seleccionados para eliminar")
             return
         
-        # Confirmar eliminación
         respuesta = messagebox.askyesno("Confirmar Eliminación",
-                                      f"¿Está seguro de eliminar {len(seleccionados)} evento(s)?\n"
-                                      "Esta acción no se puede deshacer.")
-        
+                                    f"¿Está seguro de eliminar {len(seleccionados_ids)} evento(s)?")
         if not respuesta:
             return
         
-        # Obtener eventos seleccionados para eliminar
-        eventos_a_eliminar = [self.eventos[i] for i in seleccionados]
-        
-        # Por ahora solo notificamos
-        for i, evento in enumerate(eventos_a_eliminar, 1):
-            print(f"Eliminando evento {i}: {evento.get('evento', 'Sin nombre')}")
-        
-        # Llamar al callback para notificar eliminación
-        if self.eliminar_callback:
-            self.eliminar_callback(self.año, self.mes, self.dia, seleccionados)
-        
-        # Cerrar la ventana
-        self.ventana.destroy()
+        try:
+            if self.eliminar_callback:
+                self.eliminar_callback(self.año, self.mes, self.dia, seleccionados_ids)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudieron eliminar los eventos: {e}")
+        finally:
+            self.ventana.destroy()   # Siempre cerrar la ventana

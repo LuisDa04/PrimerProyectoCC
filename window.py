@@ -380,6 +380,17 @@ class VentanaDetalle:
             if self.combo_segundo_recurso.get() in ["Seleccione equipo", "No hay equipos disponibles"]:
                 messagebox.showerror("Error", "Por favor seleccione un equipo médico")
                 return False
+            
+        if evento == "Terapia":
+            doctor = self.combo_doctor.get()
+            recurso = self.combo_recursos.get()
+            if doctor in ["Seleccione un doctor", "No hay doctores disponibles"]:
+                messagebox.showerror("Error", "Por favor seleccione un doctor")
+                return False
+            if recurso in ["Seleccione recurso", "No hay recursos disponibles", "Seleccione consultorio"]:
+                messagebox.showerror("Error", "Por favor seleccione el recurso principal")
+                return False
+            return True
         
         # Validar que el recurso principal esté seleccionado
         if recurso in ["Seleccione recurso", "No hay recursos disponibles", "Seleccione consultorio", 
