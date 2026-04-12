@@ -1,29 +1,29 @@
 # Gestor de Eventos Hospitalarios
 
-## Descripcion del Proyecto
+## Descripción del Proyecto
 
-**Gestor de Eventos Hospitalarios** es una aplicacion de escritorio desarrollada en Python con interfaz grafica (Tkinter) que permite administrar y organizar los eventos medicos de un hospital a traves de un calendario interactivo. La aplicacion facilita la programacion de consultas, cirugias, emergencias, chequeos, terapias y examenes medicos, gestionando de forma automatica la disponibilidad de doctores, enfermeras y recursos hospitalarios.
+**Gestor de Eventos Hospitalarios** es una aplicación de escritorio desarrollada en Python con interfaz gráfica (Tkinter) que permite administrar y organizar los eventos médicos de un hospital a través de un calendario interactivo. La aplicación facilita la programación de consultas, cirugías, emergencias, chequeos, terapias y exámenes médicos, gestionando de forma automática la disponibilidad de doctores, enfermeras y recursos hospitalarios.
 
 El sistema utiliza una base de datos SQLite para la persistencia de datos, lo que permite almacenar, consultar y eliminar eventos de manera eficiente sin necesidad de un servidor externo.
 
 ---
 
-## Caracteristicas Principales
+## Características Principales
 
-- **Calendario interactivo**: Visualizacion mensual con navegacion entre meses y anos (2020-2030).
-- **Gestion de eventos**: Creacion de eventos medicos con asignacion dinamica de personal y recursos segun el tipo de evento.
-- **Control de disponibilidad**: El sistema verifica automaticamente la disponibilidad de doctores, enfermeras y recursos para cada dia, evitando conflictos de asignacion.
+- **Calendario interactivo**: Visualización mensual con navegación entre meses y años (2020-2030).
+- **Gestión de eventos**: Creación de eventos médicos con asignación dinámica de personal y recursos según el tipo de evento.
+- **Control de disponibilidad**: El sistema verifica automáticamente la disponibilidad de doctores, enfermeras y recursos para cada día, evitando conflictos de asignación.
 - **Tipos de eventos soportados**:
   - Consulta general
-  - Cirugia programada
+  - Cirugía programada
   - Emergencia
   - Chequeo rutinario
   - Terapia
-  - Examenes Medicos
-- **Eliminacion de eventos**: Interfaz dedicada para seleccionar y eliminar eventos de un dia especifico.
-- **Estadisticas**: Visualizacion del total de eventos, eventos por tipo y doctores mas ocupados.
-- **Indicadores visuales**: Los dias con eventos se resaltan en verde en el calendario; tooltips muestran un resumen al pasar el cursor.
-- **Navegacion por dia**: Boton "Dia Siguiente" para avanzar dia a dia, con gestion automatica de eventos pendientes.
+  - Exámenes Médicos
+- **Eliminación de eventos**: Interfaz dedicada para seleccionar y eliminar eventos de un día específico.
+- **Estadísticas**: Visualización del total de eventos, eventos por tipo y doctores más ocupados.
+- **Indicadores visuales**: Los días con eventos se resaltan en verde en el calendario; tooltips muestran un resumen al pasar el cursor.
+- **Navegación por día**: Botón "Día Siguiente" para avanzar día a día, con gestión automática de eventos pendientes.
 - **Base de datos local**: Almacenamiento persistente con SQLite, sin dependencias externas.
 
 ---
@@ -32,11 +32,11 @@ El sistema utiliza una base de datos SQLite para la persistencia de datos, lo qu
 
 ### Software necesario
 
-| Requisito | Version minima |
+| Requisito | Versión mínima |
 |-----------|---------------|
 | Python    | 3.8 o superior |
-| Tkinter   | Incluido con Python (paquete estandar) |
-| SQLite3   | Incluido con Python (paquete estandar) |
+| Tkinter   | Incluido con Python (paquete estándar) |
+| SQLite3   | Incluido con Python (paquete estándar) |
 
 ### Sistemas operativos compatibles
 
@@ -44,7 +44,7 @@ El sistema utiliza una base de datos SQLite para la persistencia de datos, lo qu
 - macOS 10.14 o superior
 - Linux (con soporte para Tkinter)
 
-> **Nota**: En algunas distribuciones de Linux, Tkinter no viene preinstalado. En ese caso, instalelo con:
+> **Nota**: En algunas distribuciones de Linux, Tkinter no viene preinstalado. En ese caso, instálelo con:
 > ```bash
 > # Debian/Ubuntu
 > sudo apt-get install python3-tk
@@ -58,7 +58,7 @@ El sistema utiliza una base de datos SQLite para la persistencia de datos, lo qu
 
 ---
 
-## Instalacion
+## Instalación
 
 ### 1. Clonar el repositorio
 
@@ -67,7 +67,7 @@ git clone https://github.com/LuisDa04/Proyecto-de-gestor-de-Eventos.git
 cd Proyecto-de-gestor-de-Eventos
 ```
 
-### 2. Verificar la instalacion de Python
+### 2. Verificar la instalación de Python
 
 ```bash
 python --version
@@ -75,21 +75,21 @@ python --version
 python3 --version
 ```
 
-Asegurese de que la version sea 3.8 o superior.
+Asegúrese de que la versión sea 3.8 o superior.
 
-### 3. Verificar que Tkinter este disponible
+### 3. Verificar que Tkinter esté disponible
 
 ```bash
 python -c "import tkinter; print('Tkinter disponible')"
 ```
 
-Si este comando produce un error, instale Tkinter siguiendo las instrucciones de la seccion de requisitos.
+Si este comando produce un error, instale Tkinter siguiendo las instrucciones de la sección de requisitos.
 
 ---
 
-## Ejecucion de la Aplicacion
+## Ejecución de la Aplicación
 
-### Ejecutar desde el codigo fuente
+### Ejecutar desde el código fuente
 
 ```bash
 python main.py
@@ -106,94 +106,94 @@ pip install pyinstaller
 pyinstaller main.spec
 ```
 
-El ejecutable generado se encontrara en la carpeta `dist/`.
+El ejecutable generado se encontrará en la carpeta `dist/`.
 
 ---
 
-## Guia de Uso
+## Guía de Uso
 
 ### Ventana Principal - Calendario
 
-Al iniciar la aplicacion, se muestra el calendario del mes actual con el titulo **"Hospital Regional"**.
+Al iniciar la aplicación, se muestra el calendario del mes actual con el título **"Hospital Regional"**.
 
-#### Navegacion
+#### Navegación
 
 - **Selector de mes**: Use el desplegable "Mes" en la parte superior para cambiar el mes.
-- **Selector de ano**: Use el desplegable "Ano" para cambiar el ano (rango: 2020-2030).
-- **Seleccionar un dia**: Haga **clic simple** en cualquier dia del calendario. El dia seleccionado se resaltara en azul oscuro.
-- **Boton "Dia Siguiente"**: Avanza la seleccion al dia siguiente. Si el dia actual tiene eventos, se abrira una ventana para gestionar (eliminar) dichos eventos antes de avanzar.
+- **Selector de año**: Use el desplegable "Año" para cambiar el año (rango: 2020-2030).
+- **Seleccionar un día**: Haga **clic simple** en cualquier día del calendario. El día seleccionado se resaltará en azul oscuro.
+- **Botón "Día Siguiente"**: Avanza la selección al día siguiente. Si el día actual tiene eventos, se abrirá una ventana para gestionar (eliminar) dichos eventos antes de avanzar.
 
 #### Indicadores visuales
 
-- **Fondo blanco**: Dia sin eventos.
-- **Fondo verde claro**: Dia con eventos programados.
-- **Fondo azul oscuro con texto blanco**: Dia actualmente seleccionado.
-- **Tooltip**: Al pasar el cursor sobre un dia con eventos, se muestra un resumen con hasta 3 eventos.
+- **Fondo blanco**: Día sin eventos.
+- **Fondo verde claro**: Día con eventos programados.
+- **Fondo azul oscuro con texto blanco**: Día actualmente seleccionado.
+- **Tooltip**: Al pasar el cursor sobre un día con eventos, se muestra un resumen con hasta 3 eventos.
 
 ---
 
 ### Crear un Evento
 
-1. Haga **doble clic** en el dia deseado del calendario.
-2. Se abrira la ventana **"Detalles"** con los siguientes campos:
+1. Haga **doble clic** en el día deseado del calendario.
+2. Se abrirá la ventana **"Detalles"** con los siguientes campos:
 
-| Campo | Descripcion |
+| Campo | Descripción |
 |-------|-------------|
-| **Evento** | Tipo de evento medico (obligatorio) |
+| **Evento** | Tipo de evento médico (obligatorio) |
 | **Doctor** | Doctor asignado (obligatorio) |
-| **Enfermera(s)** | Enfermera(s) asignada(s) (varia segun el tipo de evento) |
+| **Enfermera(s)** | Enfermera(s) asignada(s) (varía según el tipo de evento) |
 | **Recurso(s)** | Recurso(s) hospitalario(s) necesario(s) |
 
-3. Seleccione el **tipo de evento**. La interfaz se adaptara automaticamente:
+3. Seleccione el **tipo de evento**. La interfaz se adaptará automáticamente:
 
-#### Configuracion segun tipo de evento
+#### Configuración según tipo de evento
 
 | Tipo de Evento | Doctor | Enfermeras | Recurso Principal | Recurso Adicional |
 |----------------|--------|------------|-------------------|-------------------|
 | Consulta general | 1 | 1 | Consultorio | - |
-| Cirugia programada | 1 | 2 | Quirofano | - |
-| Emergencia | 1 | 2 | Quirofano/Sala de emergencias | Ambulancia |
+| Cirugía programada | 1 | 2 | Quirófano | - |
+| Emergencia | 1 | 2 | Quirófano/Sala de emergencias | Ambulancia |
 | Chequeo rutinario | 1 | 1 | Consultorio | - |
 | Terapia | 1 | No requerida | Consultorio | - |
-| Examenes Medicos | 1 | 1 | Consultorio | Equipo medico |
+| Exámenes Médicos | 1 | 1 | Consultorio | Equipo médico |
 
 4. Complete todos los campos requeridos.
 5. Haga clic en **"Guardar"** para registrar el evento, o **"Cerrar"** para cancelar.
 
-> **Importante**: Solo se muestran los recursos que estan disponibles para ese dia. Si un doctor, enfermera o recurso ya fue asignado a otro evento en el mismo dia, no aparecera en las listas desplegables.
+> **Importante**: Solo se muestran los recursos que están disponibles para ese día. Si un doctor, enfermera o recurso ya fue asignado a otro evento en el mismo día, no aparecerá en las listas desplegables.
 
 ---
 
 ### Eliminar Eventos
 
-Existen dos formas de acceder a la eliminacion de eventos:
+Existen dos formas de acceder a la eliminación de eventos:
 
-#### Opcion 1: Mediante el boton "Dia Siguiente"
+#### Opción 1: Mediante el botón "Día Siguiente"
 
-1. Seleccione un dia que tenga eventos (fondo verde).
-2. Presione el boton **"Dia Siguiente"**.
-3. Si el dia seleccionado tiene eventos, se abrira automaticamente la ventana de eliminacion.
+1. Seleccione un día que tenga eventos (fondo verde).
+2. Presione el botón **"Día Siguiente"**.
+3. Si el día seleccionado tiene eventos, se abrirá automáticamente la ventana de eliminación.
 
-#### Ventana de Eliminacion
+#### Ventana de Eliminación
 
-- Se muestra una lista de todos los eventos del dia con sus detalles (tipo, doctor, enfermeras, recursos).
+- Se muestra una lista de todos los eventos del día con sus detalles (tipo, doctor, enfermeras, recursos).
 - Cada evento tiene un **checkbox** para seleccionarlo.
 - Botones disponibles:
   - **"Seleccionar Todos"**: Marca todos los eventos.
   - **"Deseleccionar Todos"**: Desmarca todos los eventos.
-  - **"Eliminar"**: Elimina los eventos seleccionados (con confirmacion).
+  - **"Eliminar"**: Elimina los eventos seleccionados (con confirmación).
   - **"Cancelar"**: Cierra la ventana sin eliminar.
 
 ---
 
-### Ver Estadisticas
+### Ver Estadísticas
 
-1. En la barra de menu superior, haga clic en **"Archivo"**.
-2. Seleccione **"Ver Estadisticas"**.
-3. Se mostrara una ventana con:
+1. En la barra de menú superior, haga clic en **"Archivo"**.
+2. Seleccione **"Ver Estadísticas"**.
+3. Se mostrará una ventana con:
    - Total de eventos registrados.
    - Cantidad de eventos por tipo.
-   - Los 5 doctores mas ocupados (con mayor cantidad de eventos asignados).
+   - Los 5 doctores más ocupados (con mayor cantidad de eventos asignados).
 
 ---
 
@@ -201,32 +201,32 @@ Existen dos formas de acceder a la eliminacion de eventos:
 
 ```
 Proyecto-de-gestor-de-Eventos/
-|-- main.py            # Punto de entrada de la aplicacion y orquestador principal
-|-- calendario.py      # Componente de calendario interactivo (interfaz grafica)
-|-- window.py          # Ventana de creacion/detalle de eventos
-|-- window2.py         # Ventana de eliminacion de eventos
+|-- main.py            # Punto de entrada de la aplicación y orquestador principal
+|-- calendario.py      # Componente de calendario interactivo (interfaz gráfica)
+|-- window.py          # Ventana de creación/detalle de eventos
+|-- window2.py         # Ventana de eliminación de eventos
 |-- database.py        # Gestor de base de datos SQLite
-|-- main.spec          # Configuracion de PyInstaller para generar ejecutable
-|-- hospital.db        # Base de datos SQLite (se genera automaticamente)
-|-- README.md          # Este archivo - documentacion del proyecto
+|-- main.spec          # Configuración de PyInstaller para generar ejecutable
+|-- hospital.db        # Base de datos SQLite (se genera automáticamente)
+|-- README.md          # Este archivo - documentación del proyecto
 ```
 
-### Descripcion de los Modulos
+### Descripción de los Módulos
 
-#### `main.py` - Aplicacion Principal
-Punto de entrada del sistema. Inicializa la ventana principal, la base de datos y el calendario. Coordina la comunicacion entre todos los componentes: creacion de eventos, eliminacion, carga de datos por mes y visualizacion de estadisticas.
+#### `main.py` - Aplicación Principal
+Punto de entrada del sistema. Inicializa la ventana principal, la base de datos y el calendario. Coordina la comunicación entre todos los componentes: creación de eventos, eliminación, carga de datos por mes y visualización de estadísticas.
 
 #### `calendario.py` - Calendario Interactivo
-Implementa la clase `CalendarioBasico` que renderiza un calendario mensual con Tkinter. Gestiona la seleccion de dias, doble clic para crear eventos, tooltips informativos, navegacion entre meses y la logica del boton "Dia Siguiente".
+Implementa la clase `CalendarioBasico` que renderiza un calendario mensual con Tkinter. Gestiona la selección de días, doble clic para crear eventos, tooltips informativos, navegación entre meses y la lógica del botón "Día Siguiente".
 
 #### `window.py` - Ventana de Detalle de Eventos
-Implementa la clase `VentanaDetalle`, una ventana modal que adapta dinamicamente sus campos segun el tipo de evento seleccionado. Gestiona la validacion de datos y la asignacion de recursos disponibles.
+Implementa la clase `VentanaDetalle`, una ventana modal que adapta dinámicamente sus campos según el tipo de evento seleccionado. Gestiona la validación de datos y la asignación de recursos disponibles.
 
-#### `window2.py` - Ventana de Eliminacion
-Implementa la clase `VentanaEliminarEventos`, una ventana modal con checkboxes que permite seleccionar multiples eventos para eliminarlos en lote, con confirmacion previa.
+#### `window2.py` - Ventana de Eliminación
+Implementa la clase `VentanaEliminarEventos`, una ventana modal con checkboxes que permite seleccionar múltiples eventos para eliminarlos en lote, con confirmación previa.
 
 #### `database.py` - Gestor de Base de Datos
-Implementa la clase `DatabaseManager` que encapsula todas las operaciones con SQLite: creacion de tablas, insercion de datos iniciales (doctores, enfermeras, recursos), CRUD de eventos, consulta de disponibilidad de recursos y generacion de estadisticas.
+Implementa la clase `DatabaseManager` que encapsula todas las operaciones con SQLite: creación de tablas, inserción de datos iniciales (doctores, enfermeras, recursos), CRUD de eventos, consulta de disponibilidad de recursos y generación de estadísticas.
 
 ---
 
@@ -236,53 +236,53 @@ Implementa la clase `DatabaseManager` que encapsula todas las operaciones con SQ
 
 #### Tabla `eventos`
 
-| Columna | Tipo | Descripcion |
+| Columna | Tipo | Descripción |
 |---------|------|-------------|
-| id | INTEGER (PK) | Identificador unico del evento |
-| ano | INTEGER | Ano del evento |
+| id | INTEGER (PK) | Identificador único del evento |
+| año | INTEGER | Año del evento |
 | mes | INTEGER | Mes del evento |
-| dia | INTEGER | Dia del evento |
-| tipo_evento | TEXT | Tipo de evento medico |
+| dia | INTEGER | Día del evento |
+| tipo_evento | TEXT | Tipo de evento médico |
 | doctor | TEXT | Doctor asignado |
 | enfermera | TEXT | Primera enfermera asignada |
 | enfermera2 | TEXT | Segunda enfermera (si aplica) |
 | recurso1 | TEXT | Recurso principal |
 | recurso2 | TEXT | Recurso adicional (si aplica) |
 | notas | TEXT | Notas adicionales |
-| fecha_creacion | TIMESTAMP | Fecha y hora de creacion del registro |
+| fecha_creacion | TIMESTAMP | Fecha y hora de creación del registro |
 
 #### Tabla `configuraciones`
 
-| Columna | Tipo | Descripcion |
+| Columna | Tipo | Descripción |
 |---------|------|-------------|
-| id | INTEGER (PK) | Identificador unico |
+| id | INTEGER (PK) | Identificador único |
 | tipo | TEXT | Tipo de recurso: `doctor`, `enfermera` o `recurso` |
 | nombre | TEXT | Nombre del recurso |
-| disponible | BOOLEAN | Indica si el recurso esta activo (1) o inactivo (0) |
+| disponible | BOOLEAN | Indica si el recurso está activo (1) o inactivo (0) |
 
 ### Datos Iniciales
 
-La base de datos se inicializa automaticamente con los siguientes recursos:
+La base de datos se inicializa automáticamente con los siguientes recursos:
 
 **Doctores:**
-- Dr. Juan Garcia
-- Dra. Maria Lopez
-- Dr. Carlos Rodriguez
-- Dra. Ana Martinez
+- Dr. Juan García
+- Dra. María López
+- Dr. Carlos Rodríguez
+- Dra. Ana Martínez
 
 **Enfermeras:**
-- Enf. Rosa Gonzalez
-- Enf. Jorge Perez
-- Enf. Marta Diaz
+- Enf. Rosa González
+- Enf. Jorge Pérez
+- Enf. Marta Díaz
 - Enf. Roberto Castro
 - Enf. Patricia Silva
-- Enf. Andres Mora
+- Enf. Andrés Mora
 - Enf. Sandra Rojas
 - Enf. Francisco Navarro
 
 **Recursos Hospitalarios:**
-- Quirofano 1
-- Quirofano 2
+- Quirófano 1
+- Quirófano 2
 - Sala de emergencias
 - Consultorio 101
 - Consultorio 102
@@ -292,12 +292,12 @@ La base de datos se inicializa automaticamente con los siguientes recursos:
 
 ---
 
-## Tecnologias Utilizadas
+## Tecnologías Utilizadas
 
-| Tecnologia | Uso |
+| Tecnología | Uso |
 |------------|-----|
-| **Python 3** | Lenguaje de programacion principal |
-| **Tkinter** | Framework para la interfaz grafica de escritorio |
+| **Python 3** | Lenguaje de programación principal |
+| **Tkinter** | Framework para la interfaz gráfica de escritorio |
 | **SQLite3** | Motor de base de datos relacional embebido |
 | **PyInstaller** | Herramienta para generar ejecutables independientes |
 
@@ -311,4 +311,4 @@ La base de datos se inicializa automaticamente con los siguientes recursos:
 
 ## Licencia
 
-Este proyecto fue desarrollado con fines academicos.
+Este proyecto fue desarrollado con fines académicos.
