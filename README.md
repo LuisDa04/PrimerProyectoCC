@@ -103,7 +103,7 @@ Si desea crear un ejecutable independiente que no requiera Python instalado:
 
 ```bash
 pip install pyinstaller
-pyinstaller main.spec
+pyinstaller --onefile --windowed main.py
 ```
 
 El ejecutable generado se encontrará en la carpeta `dist/`.
@@ -206,8 +206,7 @@ Proyecto-de-gestor-de-Eventos/
 |-- window.py          # Ventana de creación/detalle de eventos
 |-- window2.py         # Ventana de eliminación de eventos
 |-- database.py        # Gestor de base de datos SQLite
-|-- main.spec          # Configuración de PyInstaller para generar ejecutable
-|-- hospital.db        # Base de datos SQLite (se genera automáticamente)
+|-- utils.py           # Utilidades compartidas (scroll, centrado de ventanas)
 |-- README.md          # Este archivo - documentación del proyecto
 ```
 
@@ -227,6 +226,9 @@ Implementa la clase `VentanaEliminarEventos`, una ventana modal con checkboxes q
 
 #### `database.py` - Gestor de Base de Datos
 Implementa la clase `DatabaseManager` que encapsula todas las operaciones con SQLite: creación de tablas, inserción de datos iniciales (doctores, enfermeras, recursos), CRUD de eventos, consulta de disponibilidad de recursos y generación de estadísticas.
+
+#### `utils.py` - Utilidades Compartidas
+Contiene funciones auxiliares reutilizadas por las ventanas del sistema: `centrar_ventana()` para posicionar ventanas modales centradas respecto al padre, y `crear_frame_scrollable()` para construir áreas desplazables con scrollbar.
 
 ---
 
