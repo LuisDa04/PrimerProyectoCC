@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from calendar import monthcalendar, month_name
-from datetime import datetime
+from datetime import datetime, timedelta
 
 class CalendarioBasico:
     def __init__(self, root, on_double_click_callback=None, eventos_iniciales=None, on_month_change_callback=None):
@@ -12,11 +12,21 @@ class CalendarioBasico:
         # Variables
         self.mes_actual = datetime.now().month
         self.año_actual = datetime.now().year
-        self.dia_seleccionado = None  # Para rastrear el día seleccionado
-        self.labels_dias = {}  # Diccionario para almacenar los labels de los días
-        self.eventos_dias = eventos_iniciales or {}  # Diccionario para almacenar eventos por día
-        self.on_double_click_callback = on_double_click_callback  # Callback para doble click
-        self.on_month_change_callback = on_month_change_callback # Callback para mantener eventos al cambiar mes
+        self.dia_seleccionado = None
+        self.label_anterior = None
+        self.labels_dias = {}
+        self.eventos_dias = eventos_iniciales or {}
+        self.on_double_click_callback = on_double_click_callback
+        self.on_month_change_callback = on_month_change_callback
+        self.on_dia_siguiente_con_eventos_callback = None
+        
+        # Crear tooltip una sola vez
+        self.tooltip = tk.Toplevel(self.root)
+        self.tooltip.withdraw()
+        self.tooltip.overrideredirect(True)
+        self.tooltip_label = tk.Label(self.tooltip, bg="lightyellow", relief="solid",
+                                     borderwidth=1, font=("Arial", 9), justify="left")
+        self.tooltip_label.pack()
         
         # Crear interfaz
         self.crear_interfaz()
@@ -161,14 +171,6 @@ class CalendarioBasico:
                     label.bind("<Leave>", self.ocultar_tooltip)
                     
                 label.grid(row=semana_num, column=dia_num, padx=0.5, pady=0.5, sticky="nsew")
-        
-        # Crear tooltip (inicialmente oculto)
-        self.tooltip = tk.Toplevel(self.root)
-        self.tooltip.withdraw()
-        self.tooltip.overrideredirect(True)
-        self.tooltip_label = tk.Label(self.tooltip, bg="lightyellow", relief="solid", 
-                                     borderwidth=1, font=("Arial", 9), justify="left")
-        self.tooltip_label.pack()
     
     def agregar_evento_dia(self, año, mes, dia, datos_evento):
         """Agrega un evento a un día específico"""
@@ -241,33 +243,24 @@ class CalendarioBasico:
         self.tooltip.withdraw()
     
     def seleccionar_dia(self, mes, año, dia):
-        # Restaurar color de todos los días (pero mantener verde para días con eventos)
-        for key, label in self.labels_dias.items():
-            label_mes, label_año, label_dia = key
-            eventos_key = (label_año, label_mes, label_dia)
-            
-            if key == (mes, año, dia):
-                # Este es el día que fue clickeado
-                bg_color = "#1e3a5f"  # Color azul oscuro para selección
-                fg_color = "white"    # Texto blanco cuando está seleccionado
-                font_weight = "bold"
-                
-                # Actualizar información del día seleccionado
-                self.dia_seleccionado = (año, mes, dia)
-                self.label_seleccion.config(
-                    text=f"Día seleccionado: {dia:02d}/{mes:02d}/{año}"
-                )
-            else:
-                # Restaurar colores basados en eventos
+        # Restaurar color del label anterior (O(1))
+        if self.dia_seleccionado:
+            año_prev, mes_prev, dia_prev = self.dia_seleccionado
+            key_prev = (mes_prev, año_prev, dia_prev)
+            if key_prev in self.labels_dias:
+                eventos_key = (año_prev, mes_prev, dia_prev)
                 if eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]:
-                    bg_color = "#e8f5e9"  # Verde claro para días con eventos
+                    self.labels_dias[key_prev].config(bg="#e8f5e9", fg="black", font=("Arial", 10, "normal"))
                 else:
-                    bg_color = "white"
-                fg_color = "black"    # ¡IMPORTANTE! Texto siempre negro cuando no está seleccionado
-                font_weight = "normal"
-            
-            # Aplicar colores al label
-            label.config(bg=bg_color, fg=fg_color, font=("Arial", 10, font_weight))
+                    self.labels_dias[key_prev].config(bg="white", fg="black", font=("Arial", 10, "normal"))
+        
+        # Colorear el nuevo día seleccionado
+        key_nuevo = (mes, año, dia)
+        if key_nuevo in self.labels_dias:
+            self.labels_dias[key_nuevo].config(bg="#1e3a5f", fg="white", font=("Arial", 10, "bold"))
+        
+        self.dia_seleccionado = (año, mes, dia)
+        self.label_seleccion.config(text=f"Día seleccionado: {dia:02d}/{mes:02d}/{año}")
     
     def doble_click_dia(self, mes, año, dia):
         """Maneja el evento de doble clic en un día"""
@@ -306,8 +299,6 @@ class CalendarioBasico:
         
         año, mes, dia = self.dia_seleccionado
         
-        # Calcular el día siguiente
-        from datetime import datetime, timedelta
         try:
             fecha_actual = datetime(año, mes, dia)
             fecha_siguiente = fecha_actual + timedelta(days=1)
@@ -318,37 +309,25 @@ class CalendarioBasico:
             
             # Verificar si hay eventos en el día actual
             key = (año, mes, dia)
-            tiene_eventos = key in self.eventos_dias and self.eventos_dias[key]
-            
-            if tiene_eventos:
-                # Llamar al callback para manejar eventos (se implementará en main.py)
-                if hasattr(self, 'on_dia_siguiente_con_eventos_callback'):
+            if key in self.eventos_dias and self.eventos_dias[key]:
+                if self.on_dia_siguiente_con_eventos_callback:
                     self.on_dia_siguiente_con_eventos_callback(año, mes, dia, self.eventos_dias[key])
-                else:
-                    messagebox.showinfo("Eventos", 
-                                    f"El día {dia:02d}/{mes:02d}/{año} tiene eventos.\n"
-                                    f"Seleccionando día siguiente: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}")
-            else:
-                # Solo avanzar al día siguiente
-                messagebox.showinfo("Día Siguiente", 
-                                f"Avanzando al día siguiente:\n"
-                                f"{dia:02d}/{mes:02d}/{año} → {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}")
             
             # Verificar si el nuevo día está en el mes actual mostrado
             if nuevo_mes == self.mes_actual and nuevo_año == self.año_actual:
-                # Seleccionar el nuevo día
                 self.dia_seleccionado = (nuevo_año, nuevo_mes, nuevo_dia)
                 self.label_seleccion.config(
                     text=f"Día seleccionado: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}"
                 )
                 self.seleccionar_dia(nuevo_mes, nuevo_año, nuevo_dia)
             else:
-                # Cambiar al mes del día siguiente
                 self.mes_actual = nuevo_mes
                 self.año_actual = nuevo_año
                 self.combo_mes.set(month_name[nuevo_mes])
                 self.combo_año.set(nuevo_año)
                 self.mostrar_calendario(nuevo_mes, nuevo_año)
+                if self.on_month_change_callback:
+                    self.on_month_change_callback(nuevo_mes, nuevo_año)
                 self.dia_seleccionado = (nuevo_año, nuevo_mes, nuevo_dia)
                 self.label_seleccion.config(
                     text=f"Día seleccionado: {nuevo_dia:02d}/{nuevo_mes:02d}/{nuevo_año}"

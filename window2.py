@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from utils import centrar_ventana, crear_frame_scrollable
 
 class VentanaEliminarEventos:
     def __init__(self, parent, año, mes, dia, eventos, db_manager, eliminar_callback=None):
@@ -50,25 +51,7 @@ class VentanaEliminarEventos:
         frame_lista = tk.Frame(frame_principal)
         frame_lista.pack(fill="both", expand=True)
         
-        # Canvas para scroll
-        canvas = tk.Canvas(frame_lista)
-        scrollbar = tk.Scrollbar(frame_lista, orient="vertical", command=canvas.yview)
-        
-        # Frame scrollable dentro del canvas
-        frame_scrollable = tk.Frame(canvas)
-        
-        # Configurar canvas
-        frame_scrollable.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
-        
-        canvas.create_window((0, 0), window=frame_scrollable, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-        
-        # Empacar canvas y scrollbar
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
+        _, frame_scrollable = crear_frame_scrollable(frame_lista)
         
         # Mostrar eventos con checkboxes
         for i, evento in enumerate(self.eventos):
@@ -151,25 +134,7 @@ class VentanaEliminarEventos:
         btn_eliminar.pack(side="right", padx=5)
     
     def centrar_ventana(self, parent):
-        """Centra la ventana emergente respecto a la ventana padre"""
-        self.ventana.update_idletasks()
-        
-        # Obtener dimensiones
-        width = self.ventana.winfo_width()
-        height = self.ventana.winfo_height()
-        
-        # Obtener posición de la ventana padre
-        parent_x = parent.winfo_x()
-        parent_y = parent.winfo_y()
-        parent_width = parent.winfo_width()
-        parent_height = parent.winfo_height()
-        
-        # Calcular posición centrada
-        x = parent_x + (parent_width - width) // 2
-        y = parent_y + (parent_height - height) // 2
-        
-        # Aplicar posición
-        self.ventana.geometry(f"{width}x{height}+{x}+{y}")
+        centrar_ventana(self.ventana, parent)
     
     def seleccionar_todos(self):
         """Selecciona todos los eventos"""
