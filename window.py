@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from utils import centrar_ventana, crear_frame_scrollable
 
 class VentanaDetalle:
     def __init__(self, parent, año, mes, dia, db_manager):
@@ -42,29 +43,8 @@ class VentanaDetalle:
         )
     
     def crear_interfaz(self):
-        # Frame principal con scrollbar
-        frame_principal = tk.Frame(self.ventana)
+        frame_principal, self.frame_scrollable = crear_frame_scrollable(self.ventana)
         frame_principal.pack(fill="both", expand=True, padx=20, pady=20)
-        
-        # Canvas para scroll
-        canvas = tk.Canvas(frame_principal)
-        scrollbar = tk.Scrollbar(frame_principal, orient="vertical", command=canvas.yview)
-        
-        # Frame scrollable dentro del canvas
-        self.frame_scrollable = tk.Frame(canvas)
-        
-        # Configurar canvas
-        self.frame_scrollable.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
-        
-        canvas.create_window((0, 0), window=self.frame_scrollable, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-        
-        # Empacar canvas y scrollbar
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
         
         # Título
         titulo = tk.Label(self.frame_scrollable, 
@@ -164,13 +144,6 @@ class VentanaDetalle:
                                                 width=40,
                                                 font=("Arial", 10))
         
-        # ========== ZONA DE NOTAS ELIMINADA ==========
-        # Aquí se encontraba el código para el área de notas
-        # tk.Label(self.frame_scrollable, text="Notas adicionales:", ...)
-        # self.texto_notas = tk.Text(frame_texto, height=4, width=50)
-        # =============================================
-        
-        # Frame para botones (ahora más arriba porque eliminamos notas)
         frame_botones = tk.Frame(self.frame_scrollable)
         frame_botones.pack(fill="x", pady=(20, 0))
         
@@ -197,7 +170,9 @@ class VentanaDetalle:
         self.frame_segundo_recurso.pack_forget()
         
         # Resetear selecciones
+        self.combo_enfermera.config(values=self.enfermeras_disponibles)
         self.combo_enfermera.set("Seleccione enfermera")
+        self.combo_recursos.config(values=self.recursos_disponibles)
         self.combo_recursos.set("Seleccione recurso")
         
         # Habilitar combobox según disponibilidad
@@ -319,25 +294,7 @@ class VentanaDetalle:
                 self.combo_recursos.set("No hay consultorios disponibles")
     
     def centrar_ventana(self, parent):
-        """Centra la ventana emergente respecto a la ventana padre"""
-        self.ventana.update_idletasks()
-        
-        # Obtener dimensiones
-        width = self.ventana.winfo_width()
-        height = self.ventana.winfo_height()
-        
-        # Obtener posición de la ventana padre
-        parent_x = parent.winfo_x()
-        parent_y = parent.winfo_y()
-        parent_width = parent.winfo_width()
-        parent_height = parent.winfo_height()
-        
-        # Calcular posición centrada
-        x = parent_x + (parent_width - width) // 2
-        y = parent_y + (parent_height - height) // 2
-        
-        # Aplicar posición
-        self.ventana.geometry(f"{width}x{height}+{x}+{y}")
+        centrar_ventana(self.ventana, parent)
     
     def validar_selecciones(self, evento):
         """Valida las selecciones según el tipo de evento"""

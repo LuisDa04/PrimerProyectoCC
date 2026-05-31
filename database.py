@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 
 class DatabaseManager:
-    def __init__(self, db_name="hospital.db"):
+    def __init__(self, db_name="calendario_hospital.db"):
         self.db_name = db_name
         self.init_database()
     
@@ -76,11 +76,38 @@ class DatabaseManager:
                 cursor.execute("INSERT INTO configuraciones (tipo, nombre) VALUES (?, ?)", 
                              ("recurso", recurso))
     
+    @staticmethod
+    def _row_a_evento_dict(row):
+        evento = {
+            "id": row["id"],
+            "evento": row["tipo_evento"],
+            "doctor": row["doctor"],
+            "notas": row["notas"]
+        }
+        enfermeras = []
+        if row["enfermera"]:
+            enfermeras.append(row["enfermera"])
+        if row["enfermera2"]:
+            enfermeras.append(row["enfermera2"])
+        if len(enfermeras) == 1:
+            evento["enfermera"] = enfermeras[0]
+        elif len(enfermeras) > 1:
+            evento["enfermeras"] = enfermeras
+        recursos = []
+        if row["recurso1"]:
+            recursos.append(row["recurso1"])
+        if row["recurso2"]:
+            recursos.append(row["recurso2"])
+        if len(recursos) == 1:
+            evento["recurso"] = recursos[0]
+        elif len(recursos) > 1:
+            evento["recursos"] = recursos
+        return evento
+
     def guardar_evento(self, año, mes, dia, datos_evento):
         with self.get_connection() as conn:
             cursor = conn.cursor()
             
-            # Preparar datos para la inserción
             tipo_evento = datos_evento.get("evento", "")
             doctor = datos_evento.get("doctor", "")
             enfermera = datos_evento.get("enfermera", "")
@@ -88,21 +115,19 @@ class DatabaseManager:
             recurso1 = datos_evento.get("recurso", "")
             recurso2 = datos_evento.get("recurso2", "")
             
-            # Manejar listas de enfermeras
             if "enfermeras" in datos_evento and isinstance(datos_evento["enfermeras"], list):
                 if len(datos_evento["enfermeras"]) > 0:
                     enfermera = datos_evento["enfermeras"][0]
                 if len(datos_evento["enfermeras"]) > 1:
                     enfermera2 = datos_evento["enfermeras"][1]
             
-            # Manejar listas de recursos
             if "recursos" in datos_evento and isinstance(datos_evento["recursos"], list):
                 if len(datos_evento["recursos"]) > 0:
                     recurso1 = datos_evento["recursos"][0]
                 if len(datos_evento["recursos"]) > 1:
                     recurso2 = datos_evento["recursos"][1]
             
-            notas = ""
+            notas = datos_evento.get("notas", "")
             
             cursor.execute('''
                 INSERT INTO eventos 
@@ -122,40 +147,7 @@ class DatabaseManager:
                 ORDER BY fecha_creacion
             ''', (año, mes, dia))
             
-            eventos = []
-            for row in cursor.fetchall():
-                evento = {
-                    "id": row["id"],
-                    "evento": row["tipo_evento"],
-                    "doctor": row["doctor"],
-                    "notas": row["notas"]
-                }
-                
-                # Reconstruir enfermeras
-                enfermeras = []
-                if row["enfermera"]:
-                    enfermeras.append(row["enfermera"])
-                if row["enfermera2"]:
-                    enfermeras.append(row["enfermera2"])
-                
-                if len(enfermeras) == 1:
-                    evento["enfermera"] = enfermeras[0]
-                elif len(enfermeras) > 1:
-                    evento["enfermeras"] = enfermeras
-                
-                # Reconstruir recursos
-                recursos = []
-                if row["recurso1"]:
-                    recursos.append(row["recurso1"])
-                if row["recurso2"]:
-                    recursos.append(row["recurso2"])
-                
-                if len(recursos) == 1:
-                    evento["recurso"] = recursos[0]
-                elif len(recursos) > 1:
-                    evento["recursos"] = recursos
-                
-                eventos.append(evento)
+            eventos = [self._row_a_evento_dict(row) for row in cursor.fetchall()]
             
             return eventos
         
@@ -183,39 +175,7 @@ class DatabaseManager:
                 dia = row["dia"]
                 if dia not in eventos_por_dia:
                     eventos_por_dia[dia] = []
-                
-                evento = {
-                    "id": row["id"],
-                    "evento": row["tipo_evento"],
-                    "doctor": row["doctor"],
-                    "notas": row["notas"]
-                }
-                
-                # Reconstruir enfermeras
-                enfermeras = []
-                if row["enfermera"]:
-                    enfermeras.append(row["enfermera"])
-                if row["enfermera2"]:
-                    enfermeras.append(row["enfermera2"])
-                
-                if len(enfermeras) == 1:
-                    evento["enfermera"] = enfermeras[0]
-                elif len(enfermeras) > 1:
-                    evento["enfermeras"] = enfermeras
-                
-                # Reconstruir recursos
-                recursos = []
-                if row["recurso1"]:
-                    recursos.append(row["recurso1"])
-                if row["recurso2"]:
-                    recursos.append(row["recurso2"])
-                
-                if len(recursos) == 1:
-                    evento["recurso"] = recursos[0]
-                elif len(recursos) > 1:
-                    evento["recursos"] = recursos
-                
-                eventos_por_dia[dia].append(evento)
+                eventos_por_dia[dia].append(self._row_a_evento_dict(row))
             
             return eventos_por_dia
     
@@ -262,13 +222,6 @@ class DatabaseManager:
             
             return recursos_disponibles
     
-    def eliminar_evento(self, evento_id):
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM eventos WHERE id = ?", (evento_id,))
-            conn.commit()
-            return cursor.rowcount > 0
-    
     def obtener_estadisticas(self):
         with self.get_connection() as conn:
             cursor = conn.cursor()
@@ -302,31 +255,3 @@ class DatabaseManager:
                 "eventos_por_tipo": eventos_por_tipo,
                 "doctores_ocupados": doctores_ocupados
             }
-    
-    def eliminar_eventos_por_dia(self, año, mes, dia, indices=None):
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            
-            if indices is None:
-                # Eliminar todos los eventos del día
-                cursor.execute('''
-                    DELETE FROM eventos 
-                    WHERE año = ? AND mes = ? AND dia = ?
-                ''', (año, mes, dia))
-            else:
-                # Obtener IDs de los eventos del día
-                cursor.execute('''
-                    SELECT id FROM eventos 
-                    WHERE año = ? AND mes = ? AND dia = ?
-                    ORDER BY fecha_creacion
-                ''', (año, mes, dia))
-                
-                ids = [row[0] for row in cursor.fetchall()]
-                
-                # Eliminar solo los eventos en los índices especificados
-                for i in indices:
-                    if i < len(ids):
-                        cursor.execute("DELETE FROM eventos WHERE id = ?", (ids[i],))
-            
-            conn.commit()
-            return cursor.rowcount

@@ -4,7 +4,7 @@ from calendario import CalendarioBasico
 from window import VentanaDetalle
 from window2 import VentanaEliminarEventos
 from database import DatabaseManager
-from datetime import datetime, timedelta
+from datetime import datetime
 
 class AplicacionPrincipal:
     def __init__(self):
@@ -34,15 +34,16 @@ class AplicacionPrincipal:
         # Iniciar el bucle principal
         self.root.mainloop()
         
-    def cargar_eventos_mes(self, mes, año):
-        eventos_mes = self.db_manager.obtener_eventos_mes(año, mes)
-        # Convertir a estructura {(año, mes, dia): [eventos]}
+    @staticmethod
+    def _convertir_eventos_mes_a_dict(eventos_mes, año, mes):
         nuevos_eventos = {}
         for dia, eventos in eventos_mes.items():
-            key = (año, mes, dia)
-            nuevos_eventos[key] = eventos
-        self.calendario.eventos_dias = nuevos_eventos
-        # Refrescar el calendario (ya está mostrando el mes, solo hay que actualizar colores)
+            nuevos_eventos[(año, mes, dia)] = eventos
+        return nuevos_eventos
+
+    def cargar_eventos_mes(self, mes, año):
+        eventos_mes = self.db_manager.obtener_eventos_mes(año, mes)
+        self.calendario.eventos_dias = self._convertir_eventos_mes_a_dict(eventos_mes, año, mes)
         self.calendario.mostrar_calendario(mes, año)
         
     def crear_menu(self):
@@ -57,21 +58,11 @@ class AplicacionPrincipal:
         menu_archivo.add_command(label="Salir", command=self.root.quit)
     
     def cargar_eventos_desde_db(self):
-        # Obtener el mes y año actual
         hoy = datetime.now()
         año_actual = hoy.year
         mes_actual = hoy.month
-        
-        # Cargar eventos del mes actual
         eventos_mes = self.db_manager.obtener_eventos_mes(año_actual, mes_actual)
-        
-        # Estructura para el calendario
-        eventos_calendario = {}
-        for dia, eventos in eventos_mes.items():
-            key = (año_actual, mes_actual, dia)
-            eventos_calendario[key] = eventos
-        
-        return eventos_calendario
+        return self._convertir_eventos_mes_a_dict(eventos_mes, año_actual, mes_actual)
     
     def on_doble_click_dia(self, año, mes, dia):
         print(f"Doble clic en: {dia:02d}/{mes:02d}/{año}")
@@ -151,7 +142,7 @@ class AplicacionPrincipal:
         messagebox.showinfo("Estadísticas", mensaje)
 
 def main():
-    app = AplicacionPrincipal()
+    AplicacionPrincipal()
 
 if __name__ == "__main__":
     main()
