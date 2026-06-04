@@ -1,148 +1,199 @@
+"""
+Punto de entrada del Gestor de Eventos Hospitalarios.
+
+Inicializa la ventana principal, la base de datos, el menú y
+el calendario interactivo.  Coordina la comunicación entre todos
+los componentes (creación, eliminación, búsqueda de huecos,
+exportación/importación JSON, estadísticas y agenda de recursos).
+"""
+
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, filedialog
 from calendario import CalendarioBasico
 from window import VentanaDetalle
 from window2 import VentanaEliminarEventos
+from resource_view import VentanaAgendaRecurso
 from database import DatabaseManager
+from json_handler import exportar_a_json, importar_desde_json
 from datetime import datetime
 
+
 class AplicacionPrincipal:
+    """Orquestador principal de la aplicación."""
+
     def __init__(self):
-        # Crear ventana principal
         self.root = tk.Tk()
-        
-        # Inicializar base de datos
         self.db_manager = DatabaseManager()
-        
-        # Cargar eventos existentes desde la base de datos
-        eventos_iniciales = self.cargar_eventos_desde_db()
-        
-        # Crear instancia del calendario con callbacks
+
+        eventos_iniciales = self._cargar_eventos_desde_db()
+
         self.calendario = CalendarioBasico(
-            self.root, 
-            on_double_click_callback=self.on_doble_click_dia,
+            self.root,
+            on_double_click_callback=self._on_doble_click_dia,
             eventos_iniciales=eventos_iniciales,
-            on_month_change_callback=self.cargar_eventos_mes 
+            on_month_change_callback=self._cargar_eventos_mes,
         )
-        
-        # Asignar callback para día siguiente con eventos
-        self.calendario.on_dia_siguiente_con_eventos_callback = self.on_dia_siguiente_con_eventos
-        
-        # Crear menú
-        self.crear_menu()
-        
-        # Iniciar el bucle principal
+        self.calendario.on_dia_siguiente_con_eventos_callback = (
+            self._on_dia_siguiente_con_eventos
+        )
+
+        self._crear_menu()
         self.root.mainloop()
-        
+
+    # ── Conversión de datos ────────────────────────────────────────────
+
     @staticmethod
     def _convertir_eventos_mes_a_dict(eventos_mes, año, mes):
-        nuevos_eventos = {}
-        for dia, eventos in eventos_mes.items():
-            nuevos_eventos[(año, mes, dia)] = eventos
-        return nuevos_eventos
+        """Convierte {dia: [eventos]} del mes en {(año, mes, dia): [eventos]}."""
+        return {(año, mes, dia): evs for dia, evs in eventos_mes.items()}
 
-    def cargar_eventos_mes(self, mes, año):
+    def _cargar_eventos_mes(self, mes, año):
+        """Callback al cambiar de mes: recarga los eventos desde la BD."""
         eventos_mes = self.db_manager.obtener_eventos_mes(año, mes)
-        self.calendario.eventos_dias = self._convertir_eventos_mes_a_dict(eventos_mes, año, mes)
+        self.calendario.eventos_dias = self._convertir_eventos_mes_a_dict(
+            eventos_mes, año, mes
+        )
         self.calendario.mostrar_calendario(mes, año)
-        
-    def crear_menu(self):
+
+    def _cargar_eventos_desde_db(self):
+        """Carga los eventos del mes actual desde la BD."""
+        hoy = datetime.now()
+        eventos_mes = self.db_manager.obtener_eventos_mes(hoy.year, hoy.month)
+        return self._convertir_eventos_mes_a_dict(eventos_mes, hoy.year, hoy.month)
+
+    # ── Menú ───────────────────────────────────────────────────────────
+
+    def _crear_menu(self):
+        """Construye la barra de menú superior."""
         menubar = tk.Menu(self.root)
         self.root.config(menu=menubar)
-        
+
         menu_archivo = tk.Menu(menubar, tearoff=0)
         menubar.add_cascade(label="Archivo", menu=menu_archivo)
-        
-        menu_archivo.add_separator()
-        menu_archivo.add_command(label="Ver Estadísticas", command=self.mostrar_estadisticas)
-        menu_archivo.add_command(label="Salir", command=self.root.quit)
-    
-    def cargar_eventos_desde_db(self):
-        hoy = datetime.now()
-        año_actual = hoy.year
-        mes_actual = hoy.month
-        eventos_mes = self.db_manager.obtener_eventos_mes(año_actual, mes_actual)
-        return self._convertir_eventos_mes_a_dict(eventos_mes, año_actual, mes_actual)
-    
-    def on_doble_click_dia(self, año, mes, dia):
-        print(f"Doble clic en: {dia:02d}/{mes:02d}/{año}")
-        
-        # Crear ventana emergente
-        ventana = VentanaDetalle(self.root, año, mes, dia, self.db_manager)
-        
-        # Esperar a que se cierre la ventana
-        self.root.wait_window(ventana.ventana)
-        
-        # Obtener el evento guardado si existe
-        if hasattr(ventana, 'evento_guardado'):
-            self.guardar_evento(año, mes, dia, ventana.evento_guardado)
-    
-    def on_dia_siguiente_con_eventos(self, año, mes, dia, eventos):
-        """Callback cuando se presiona 'Día Siguiente' y el día tiene eventos"""
-        print(f"Día {dia:02d}/{mes:02d}/{año} tiene {len(eventos)} evento(s)")
-        
-        # Mostrar ventana para eliminar eventos
-        ventana = VentanaEliminarEventos(
-            self.root, año, mes, dia, eventos, self.db_manager,
-            self.eliminar_eventos_callback
+        menu_archivo.add_command(
+            label="Exportar a JSON...", command=self._exportar_json
         )
-    
-    def eliminar_eventos_callback(self, año, mes, dia, ids_eventos):
+        menu_archivo.add_command(
+            label="Importar desde JSON...", command=self._importar_json
+        )
+        menu_archivo.add_separator()
+        menu_archivo.add_command(
+            label="Ver Estadísticas", command=self._mostrar_estadisticas
+        )
+        menu_archivo.add_separator()
+        menu_archivo.add_command(label="Salir", command=self.root.quit)
+
+        menu_ver = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Ver", menu=menu_ver)
+        menu_ver.add_command(
+            label="Agenda del Recurso", command=self._abrir_agenda_recurso
+        )
+
+    # ── Acciones del menú ──────────────────────────────────────────────
+
+    def _exportar_json(self):
+        """Exporta la BD a un archivo JSON seleccionado por el usuario."""
+        ruta = filedialog.asksaveasfilename(
+            defaultextension=".json",
+            filetypes=[("JSON", "*.json")],
+            title="Exportar a JSON",
+        )
+        if not ruta:
+            return
+        try:
+            exportar_a_json(ruta, self.db_manager)
+            messagebox.showinfo("Exportar", f"Datos exportados correctamente a:\n{ruta}")
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo exportar: {e}")
+
+    def _importar_json(self):
+        """Importa datos desde un archivo JSON seleccionado por el usuario."""
+        ruta = filedialog.askopenfilename(
+            filetypes=[("JSON", "*.json")],
+            title="Importar desde JSON",
+        )
+        if not ruta:
+            return
+        exito, msg = importar_desde_json(ruta, self.db_manager)
+        if exito:
+            messagebox.showinfo("Importar", msg)
+            # Recargar el mes actual
+            hoy = datetime.now()
+            self._cargar_eventos_mes(hoy.month, hoy.year)
+        else:
+            messagebox.showerror("Error", msg)
+
+    def _abrir_agenda_recurso(self):
+        """Abre la ventana de agenda de un recurso."""
+        VentanaAgendaRecurso(self.root, self.db_manager)
+
+    def _mostrar_estadisticas(self):
+        """Muestra un resumen estadístico de los eventos."""
+        stats = self.db_manager.obtener_estadisticas()
+        msg = "Estadísticas del Sistema\n\n"
+        msg += f"Total de eventos: {stats['total_eventos']}\n\n"
+        msg += "Eventos por tipo:\n"
+        for tipo, cant in stats["eventos_por_tipo"].items():
+            msg += f"  • {tipo}: {cant}\n"
+        msg += "\nDoctores más ocupados:\n"
+        for doc, cant in stats["doctores_ocupados"]:
+            if doc:
+                msg += f"  • {doc}: {cant} eventos\n"
+        messagebox.showinfo("Estadísticas", msg)
+
+    # ── Callbacks del calendario ───────────────────────────────────────
+
+    def _on_doble_click_dia(self, año, mes, dia):
+        """Abre la ventana de creación de evento al hacer doble clic."""
+        ventana = VentanaDetalle(self.root, año, mes, dia, self.db_manager)
+        self.root.wait_window(ventana.ventana)
+        if hasattr(ventana, "evento_guardado"):
+            self._guardar_evento(año, mes, dia, ventana.evento_guardado)
+
+    def _on_dia_siguiente_con_eventos(self, año, mes, dia, eventos):
+        """Abre la ventana de eliminación si hay eventos en el día."""
+        VentanaEliminarEventos(
+            self.root,
+            año, mes, dia, eventos,
+            self.db_manager,
+            self._eliminar_eventos_callback,
+        )
+
+    def _eliminar_eventos_callback(self, año, mes, dia, ids_eventos):
+        """Callback tras eliminar eventos: borra de BD y actualiza vista."""
         if not ids_eventos:
             return
-        # Eliminar de la base de datos
         self.db_manager.eliminar_eventos_por_ids(ids_eventos)
-        # Eliminar de la estructura en memoria del calendario
         key = (año, mes, dia)
         if key in self.calendario.eventos_dias:
-            # Filtrar los eventos que no tienen ID en la lista de eliminados
-            nuevos_eventos = [e for e in self.calendario.eventos_dias[key] if e.get("id") not in ids_eventos]
-            if nuevos_eventos:
-                self.calendario.eventos_dias[key] = nuevos_eventos
-            else:
+            self.calendario.eventos_dias[key] = [
+                e for e in self.calendario.eventos_dias[key]
+                if e.get("id") not in ids_eventos
+            ]
+            if not self.calendario.eventos_dias[key]:
                 del self.calendario.eventos_dias[key]
-            # Actualizar color si el día está visible
-            if (self.calendario.mes_actual == mes and self.calendario.año_actual == año):
+            if (
+                self.calendario.mes_actual == mes
+                and self.calendario.año_actual == año
+            ):
                 self.calendario.actualizar_color_dia(año, mes, dia)
-        # Si el día no está visible no es necesario actualizar la vista
-        messagebox.showinfo("Eventos Eliminados", f"Se eliminaron {len(ids_eventos)} evento(s).")
-                
-    def guardar_evento(self, año, mes, dia, datos_evento):
-        # Guardar en la base de datos
-        evento_id = self.db_manager.guardar_evento(año, mes, dia, datos_evento)
-        
-        if evento_id:
-            datos_evento["id"] = evento_id 
-            # Agregar el evento al calendario en memoria
-            self.calendario.agregar_evento_dia(año, mes, dia, datos_evento)
-            
-            print(f"\n✓ Evento guardado en base de datos (ID: {evento_id}) para {dia:02d}/{mes:02d}/{año}:")
-            for key, value in datos_evento.items():
-                if isinstance(value, list):
-                    print(f"  {key}: {', '.join(value)}")
-                else:
-                    print(f"  {key}: {value}")
-            print("-" * 50)
+        messagebox.showinfo(
+            "Eventos Eliminados",
+            f"Se eliminaron {len(ids_eventos)} evento(s).",
+        )
 
-    
-    def mostrar_estadisticas(self):
-        stats = self.db_manager.obtener_estadisticas()
-        
-        mensaje = f"Estadísticas del Sistema:\n\n"
-        mensaje += f"Total de eventos: {stats['total_eventos']}\n\n"
-        mensaje += "Eventos por tipo:\n"
-        for tipo, cantidad in stats['eventos_por_tipo'].items():
-            mensaje += f"  • {tipo}: {cantidad}\n"
-        
-        mensaje += "\nDoctores más ocupados:\n"
-        for doctor, cantidad in stats['doctores_ocupados']:
-            if doctor:
-                mensaje += f"  • {doctor}: {cantidad} eventos\n"
-        
-        messagebox.showinfo("Estadísticas", mensaje)
+    def _guardar_evento(self, año, mes, dia, datos_evento):
+        """Guarda un evento en la BD y lo añade al calendario."""
+        evento_id = self.db_manager.guardar_evento(año, mes, dia, datos_evento)
+        if evento_id:
+            datos_evento["id"] = evento_id
+            self.calendario.agregar_evento_dia(año, mes, dia, datos_evento)
+
 
 def main():
+    """Punto de entrada."""
     AplicacionPrincipal()
+
 
 if __name__ == "__main__":
     main()
