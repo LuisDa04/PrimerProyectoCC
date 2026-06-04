@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "aplicacion": "Gestor de Eventos Hospitalarios",
+    "version": "2.0",
+    "exportado": "2026-06-04T12:00:00",
+    "descripcion": "Archivo de ejemplo con datos de demostración del sistema hospitalario."
+  },
+  "configuraciones": {
+    "doctores": [
+      "Dr. Juan García",
+      "Dra. María López",
+      "Dr. Carlos Rodríguez",
+      "Dra. Ana Martínez"
+    ],
+    "enfermeras": [
+      "Enf. Rosa González",
+      "Enf. Jorge Pérez",
+      "Enf. Marta Díaz",
+      "Enf. Roberto Castro",
+      "Enf. Patricia Silva",
+      "Enf. Andrés Mora",
+      "Enf. Sandra Rojas",
+      "Enf. Francisco Navarro"
+    ],
+    "recursos": [
+      "Quirófano 1",
+      "Quirófano 2",
+      "Sala de emergencias",
+      "Consultorio 101",
+      "Consultorio 102",
+      "Equipo de rayos X",
+      "Equipo de ultrasonido",
+      "Ambulancia"
+    ]
+  },
+  "eventos": [
+    {
+      "id": 1,
+      "fecha": "2026-06-04",
+      "hora_inicio": "08:00",
+      "hora_fin": "09:00",
+      "tipo_evento": "Consulta general",
+      "doctor": "Dr. Juan García",
+      "enfermera": "Enf. Rosa González",
+      "enfermera2": "",
+      "recurso1": "Consultorio 101",
+      "recurso2": "",
+      "notas": "Paciente con dolor de cabeza recurrente"
+    },
+    {
+      "id": 2,
+      "fecha": "2026-06-04",
+      "hora_inicio": "09:30",
+      "hora_fin": "12:00",
+      "tipo_evento": "Cirugía programada",
+      "doctor": "Dr. Carlos Rodríguez",
+      "enfermera": "Enf. Marta Díaz",
+      "enfermera2": "Enf. Jorge Pérez",
+      "recurso1": "Quirófano 1",
+      "recurso2": "",
+      "notas": "Cirugía de bypass cardíaco"
+    },
+    {
+      "id": 3,
+      "fecha": "2026-06-04",
+      "hora_inicio": "10:00",
+      "hora_fin": "10:30",
+      "tipo_evento": "Chequeo rutinario",
+      "doctor": "Dra. Ana Martínez",
+      "enfermera": "Enf. Roberto Castro",
+      "enfermera2": "",
+      "recurso1": "Consultorio 102",
+      "recurso2": "",
+      "notas": "Chequeo anual paciente diabético"
+    },
+    {
+      "id": 4,
+      "fecha": "2026-06-05",
+      "hora_inicio": "08:00",
+      "hora_fin": "09:00",
+      "tipo_evento": "Consulta general",
+      "doctor": "Dra. María López",
+      "enfermera": "Enf. Patricia Silva",
+      "enfermera2": "",
+      "recurso1": "Consultorio 101",
+      "recurso2": "",
+      "notas": "Control prenatal"
+    },
+    {
+      "id": 5,
+      "fecha": "2026-06-05",
+      "hora_inicio": "09:00",
+      "hora_fin": "10:00",
+      "tipo_evento": "Examenes Medicos",
+      "doctor": "Dr. Carlos Rodríguez",
+      "enfermera": "Enf. Andrés Mora",
+      "enfermera2": "",
+      "recurso1": "Consultorio 102",
+      "recurso2": "Equipo de rayos X",
+      "notas": "Radiografía de tórax"
+    },
+    {
+      "id": 6,
+      "fecha": "2026-06-05",
+      "hora_inicio": "11:00",
+      "hora_fin": "11:30",
+      "tipo_evento": "Terapia",
+      "doctor": "Dra. Ana Martínez",
+      "enfermera": "",
+      "enfermera2": "",
+      "recurso1": "Consultorio 101",
+      "recurso2": "",
+      "notas": "Terapia de rehabilitación"
+    },
+    {
+      "id": 7,
+      "fecha": "2026-06-06",
+      "hora_inicio": "14:00",
+      "hora_fin": "16:00",
+      "tipo_evento": "Emergencia",
+      "doctor": "Dr. Juan García",
+      "enfermera": "Enf. Sandra Rojas",
+      "enfermera2": "Enf. Francisco Navarro",
+      "recurso1": "Sala de emergencias",
+      "recurso2": "Ambulancia",
+      "notas": "Accidente de tránsito - múltiples contusiones"
+    }
+  ]
+}
