@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "gestor-eventos-hospitalarios"
+version = "2.0.0"
+description = "Aplicación de escritorio para gestionar eventos médicos hospitalarios"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    {name = "Luis David Gil Quintana"},
+]
+
+[project.urls]
+Repository = "https://github.com/LuisDa04/Proyecto-de-gestor-de-Eventos"
+
+[tool.setuptools.packages.find]
+include = ["*.py"]
