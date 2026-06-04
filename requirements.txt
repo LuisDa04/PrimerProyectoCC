@@ -1,0 +1,3 @@
+# El proyecto solo utiliza la biblioteca estándar de Python.
+# No se requieren dependencias externas.
+# Tkinter, SQLite3, datetime, json, calendar y os vienen incluidos con Python.
