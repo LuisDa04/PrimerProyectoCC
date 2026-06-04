@@ -1,172 +1,188 @@
+"""
+Ventana de eliminación de eventos.
+
+Muestra todos los eventos de un día específico con checkboxes
+para selección múltiple.  Permite eliminar en lote con confirmación
+previa.
+"""
+
 import tkinter as tk
 from tkinter import ttk, messagebox
 from utils import centrar_ventana, crear_frame_scrollable
 
+
 class VentanaEliminarEventos:
-    def __init__(self, parent, año, mes, dia, eventos, db_manager, eliminar_callback=None):
+    """Ventana modal para eliminar uno o varios eventos de un día."""
+
+    def __init__(
+        self, parent, año, mes, dia, eventos, db_manager, eliminar_callback=None
+    ):
         self.ventana = tk.Toplevel(parent)
         self.ventana.title(f"Eliminar Eventos - {dia:02d}/{mes:02d}/{año}")
         self.ventana.geometry("600x500")
-        
-        # Hacer la ventana modal
         self.ventana.transient(parent)
         self.ventana.grab_set()
-        
-        # Variables
+
         self.año = año
         self.mes = mes
         self.dia = dia
         self.eventos = eventos
         self.db_manager = db_manager
         self.eliminar_callback = eliminar_callback
-        
-        # Lista para mantener checkboxes
-        self.checkboxes = []
         self.vars_checkboxes = []
-        
-        # Crear la interfaz
-        self.crear_interfaz()
-        
-        # Centrar la ventana
-        self.centrar_ventana(parent)
-    
-    def crear_interfaz(self):
-        # Frame principal
-        frame_principal = tk.Frame(self.ventana, padx=20, pady=20)
-        frame_principal.pack(fill="both", expand=True)
-        
-        # Título
-        titulo = tk.Label(frame_principal, 
-                         text=f"Eventos para {self.dia:02d}/{self.mes:02d}/{self.año}",
-                         font=("Arial", 14, "bold"))
-        titulo.pack(pady=(0, 10))
-        
-        # Subtítulo
-        subtitulo = tk.Label(frame_principal,
-                           text="Seleccione los eventos a eliminar:",
-                           font=("Arial", 10))
-        subtitulo.pack(pady=(0, 15))
-        
-        # Frame para lista de eventos con scrollbar
-        frame_lista = tk.Frame(frame_principal)
-        frame_lista.pack(fill="both", expand=True)
-        
-        _, frame_scrollable = crear_frame_scrollable(frame_lista)
-        
-        # Mostrar eventos con checkboxes
+
+        self._crear_interfaz()
+        centrar_ventana(self.ventana, parent)
+
+    def _crear_interfaz(self):
+        """Construye la ventana con la lista de eventos y botones."""
+        frame = tk.Frame(self.ventana, padx=20, pady=20)
+        frame.pack(fill="both", expand=True)
+
+        tk.Label(
+            frame,
+            text=f"Eventos para {self.dia:02d}/{self.mes:02d}/{self.año}",
+            font=("Arial", 14, "bold"),
+        ).pack(pady=(0, 5))
+
+        tk.Label(
+            frame,
+            text="Seleccione los eventos a eliminar:",
+            font=("Arial", 10),
+        ).pack(pady=(0, 15))
+
+        _, frame_scroll = crear_frame_scrollable(frame)
+
         for i, evento in enumerate(self.eventos):
             var = tk.BooleanVar(value=False)
             self.vars_checkboxes.append(var)
-            
-            # Frame para cada evento
-            frame_evento = tk.Frame(frame_scrollable, relief="groove", borderwidth=1)
-            frame_evento.pack(fill="x", pady=5, padx=5)
-            
-            # Checkbox
-            checkbox = tk.Checkbutton(frame_evento, variable=var,
-                                    font=("Arial", 10, "bold"))
-            checkbox.pack(side="left", padx=10)
-            
-            # Información del evento
-            frame_info = tk.Frame(frame_evento)
-            frame_info.pack(side="left", fill="x", expand=True, padx=5, pady=5)
-            
-            # Tipo de evento
-            tk.Label(frame_info, text=f"Evento: {evento.get('evento', 'No especificado')}",
-                    font=("Arial", 10, "bold"), anchor="w").pack(fill="x")
-            
+
+            marco = tk.Frame(frame_scroll, relief="groove", borderwidth=1)
+            marco.pack(fill="x", pady=4, padx=5)
+
+            tk.Checkbutton(marco, variable=var, font=("Arial", 10, "bold")).pack(
+                side="left", padx=5
+            )
+
+            info = tk.Frame(marco)
+            info.pack(side="left", fill="x", expand=True, padx=5, pady=4)
+
+            # Línea principal: hora + tipo
+            hora = (
+                f"{evento.get('hora_inicio', '--:--')} - "
+                f"{evento.get('hora_fin', '--:--')}"
+            )
+            tk.Label(
+                info,
+                text=f"{evento.get('evento', '?')}  ({hora})",
+                font=("Arial", 10, "bold"),
+                anchor="w",
+            ).pack(fill="x")
+
             # Doctor
-            if 'doctor' in evento and evento['doctor']:
-                tk.Label(frame_info, text=f"Doctor: {evento['doctor']}",
-                        font=("Arial", 9), anchor="w").pack(fill="x")
-            
-            # Enfermera(s)
-            if 'enfermera' in evento and evento['enfermera']:
-                tk.Label(frame_info, text=f"Enfermera: {evento['enfermera']}",
-                        font=("Arial", 9), anchor="w").pack(fill="x")
-            elif 'enfermeras' in evento and evento['enfermeras']:
-                tk.Label(frame_info, text=f"Enfermeras: {', '.join(evento['enfermeras'])}",
-                        font=("Arial", 9), anchor="w").pack(fill="x")
-            
-            # Recurso(s)
-            if 'recurso' in evento and evento['recurso']:
-                tk.Label(frame_info, text=f"Recurso: {evento['recurso']}",
-                        font=("Arial", 9), anchor="w").pack(fill="x")
-            elif 'recursos' in evento and evento['recursos']:
-                tk.Label(frame_info, text=f"Recursos: {', '.join(evento['recursos'])}",
-                        font=("Arial", 9), anchor="w").pack(fill="x")
-            
-            self.checkboxes.append((frame_evento, var))
-        
-        # Frame para botones
-        frame_botones = tk.Frame(frame_principal)
-        frame_botones.pack(fill="x", pady=(20, 0))
-        
-        # Botón para seleccionar todos
-        btn_seleccionar_todos = tk.Button(frame_botones, text="Seleccionar Todos",
-                                         command=self.seleccionar_todos,
-                                         bg="#2196F3", fg="white",
-                                         font=("Arial", 10), width=15)
-        btn_seleccionar_todos.pack(side="left", padx=5)
-        
-        # Botón para deseleccionar todos
-        btn_deseleccionar_todos = tk.Button(frame_botones, text="Deseleccionar Todos",
-                                           command=self.deseleccionar_todos,
-                                           bg="#FF9800", fg="white",
-                                           font=("Arial", 10), width=15)
-        btn_deseleccionar_todos.pack(side="left", padx=5)
-        
-        # Espaciador
-        tk.Frame(frame_botones, width=50).pack(side="left", expand=True)
-        
-        # Botón para cancelar
-        btn_cancelar = tk.Button(frame_botones, text="Cancelar",
-                                command=self.ventana.destroy,
-                                bg="#f44336", fg="white",
-                                font=("Arial", 10), width=10)
-        btn_cancelar.pack(side="right", padx=5)
-        
-        # Botón para eliminar seleccionados
-        btn_eliminar = tk.Button(frame_botones, text="Eliminar",
-                                command=self.eliminar_seleccionados,
-                                bg="#4CAF50", fg="white",
-                                font=("Arial", 10), width=15)
-        btn_eliminar.pack(side="right", padx=5)
-    
-    def centrar_ventana(self, parent):
-        centrar_ventana(self.ventana, parent)
-    
-    def seleccionar_todos(self):
-        """Selecciona todos los eventos"""
+            if evento.get("doctor"):
+                tk.Label(
+                    info,
+                    text=f"Doctor: {evento['doctor']}",
+                    font=("Arial", 9), anchor="w",
+                ).pack(fill="x")
+
+            # Enfermeras
+            if "enfermeras" in evento and evento["enfermeras"]:
+                tk.Label(
+                    info,
+                    text=f"Enfermeras: {', '.join(evento['enfermeras'])}",
+                    font=("Arial", 9), anchor="w",
+                ).pack(fill="x")
+            elif evento.get("enfermera"):
+                tk.Label(
+                    info,
+                    text=f"Enfermera: {evento['enfermera']}",
+                    font=("Arial", 9), anchor="w",
+                ).pack(fill="x")
+
+            # Recursos
+            if "recursos" in evento and evento["recursos"]:
+                tk.Label(
+                    info,
+                    text=f"Recursos: {', '.join(evento['recursos'])}",
+                    font=("Arial", 9), anchor="w",
+                ).pack(fill="x")
+            elif evento.get("recurso"):
+                tk.Label(
+                    info,
+                    text=f"Recurso: {evento['recurso']}",
+                    font=("Arial", 9), anchor="w",
+                ).pack(fill="x")
+
+        # Botones
+        frame_btn = tk.Frame(frame)
+        frame_btn.pack(fill="x", pady=(15, 0))
+
+        tk.Button(
+            frame_btn, text="Seleccionar Todos",
+            command=self._seleccionar_todos,
+            bg="#2196F3", fg="white",
+            font=("Arial", 10), width=15,
+        ).pack(side="left", padx=5)
+
+        tk.Button(
+            frame_btn, text="Deseleccionar Todos",
+            command=self._deseleccionar_todos,
+            bg="#FF9800", fg="white",
+            font=("Arial", 10), width=15,
+        ).pack(side="left", padx=5)
+
+        tk.Frame(frame_btn, width=50).pack(side="left", expand=True)
+
+        tk.Button(
+            frame_btn, text="Cancelar",
+            command=self.ventana.destroy,
+            bg="#f44336", fg="white",
+            font=("Arial", 10), width=10,
+        ).pack(side="right", padx=5)
+
+        tk.Button(
+            frame_btn, text="Eliminar",
+            command=self._eliminar_seleccionados,
+            bg="#4CAF50", fg="white",
+            font=("Arial", 10), width=15,
+        ).pack(side="right", padx=5)
+
+    def _seleccionar_todos(self):
+        """Marca todos los checkboxes."""
         for var in self.vars_checkboxes:
             var.set(True)
-    
-    def deseleccionar_todos(self):
-        """Deselecciona todos los eventos"""
+
+    def _deseleccionar_todos(self):
+        """Desmarca todos los checkboxes."""
         for var in self.vars_checkboxes:
             var.set(False)
-    
-    def eliminar_seleccionados(self):
-        seleccionados_ids = []
+
+    def _eliminar_seleccionados(self):
+        """Elimina los eventos seleccionados tras confirmación."""
+        ids = []
         for i, var in enumerate(self.vars_checkboxes):
             if var.get():
-                # Obtener el ID del evento
-                evento_id = self.eventos[i].get("id")
-                if evento_id:
-                    seleccionados_ids.append(evento_id)
-        if not seleccionados_ids:
-            messagebox.showwarning("Advertencia", "No hay eventos seleccionados para eliminar")
+                eid = self.eventos[i].get("id")
+                if eid:
+                    ids.append(eid)
+
+        if not ids:
+            messagebox.showwarning(
+                "Advertencia", "No hay eventos seleccionados."
+            )
             return
-        
-        respuesta = messagebox.askyesno("Confirmar Eliminación",
-                                    f"¿Está seguro de eliminar {len(seleccionados_ids)} evento(s)?")
-        if not respuesta:
+
+        if not messagebox.askyesno(
+            "Confirmar", f"¿Eliminar {len(ids)} evento(s)?"
+        ):
             return
-        
+
         try:
             if self.eliminar_callback:
-                self.eliminar_callback(self.año, self.mes, self.dia, seleccionados_ids)
+                self.eliminar_callback(self.año, self.mes, self.dia, ids)
         except Exception as e:
-            messagebox.showerror("Error", f"No se pudieron eliminar los eventos: {e}")
+            messagebox.showerror("Error", f"No se pudieron eliminar: {e}")
         finally:
-            self.ventana.destroy()   # Siempre cerrar la ventana
+            self.ventana.destroy()
