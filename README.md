@@ -2,29 +2,96 @@
 
 ## Descripción del Proyecto
 
-**Gestor de Eventos Hospitalarios** es una aplicación de escritorio desarrollada en Python con interfaz gráfica (Tkinter) que permite administrar y organizar los eventos médicos de un hospital a través de un calendario interactivo. La aplicación facilita la programación de consultas, cirugías, emergencias, chequeos, terapias y exámenes médicos, gestionando de forma automática la disponibilidad de doctores, enfermeras y recursos hospitalarios.
+**Gestor de Eventos Hospitalarios** es una aplicación de escritorio
+desarrollada en Python con interfaz gráfica (Tkinter) que permite
+administrar y organizar los eventos médicos de un hospital a través
+de un calendario interactivo.
 
-El sistema utiliza una base de datos SQLite para la persistencia de datos, lo que permite almacenar, consultar y eliminar eventos de manera eficiente sin necesidad de un servidor externo.
+El sistema gestiona la programación de consultas, cirugías,
+emergencias, chequeos, terapias y exámenes médicos, verificando
+automáticamente la **disponibilidad de recursos por intervalo de
+tiempo** (no solo por día), respetando **restricciones del dominio
+hospitalario** como co-requisitos (ej. un quirófano requiere 2
+enfermeras) y exclusiones mutuas (ej. rayos X y ultrasonido no
+pueden usarse juntos).
+
+Además, incorpora un motor de **búsqueda inteligente de horarios**
+("Buscar Hueco") que encuentra el próximo intervalo disponible para
+un evento, y permite **exportar/importar** el estado completo del
+sistema en formato JSON.
 
 ---
 
 ## Características Principales
 
-- **Calendario interactivo**: Visualización mensual con navegación entre meses y años (2020-2030).
-- **Gestión de eventos**: Creación de eventos médicos con asignación dinámica de personal y recursos según el tipo de evento.
-- **Control de disponibilidad**: El sistema verifica automáticamente la disponibilidad de doctores, enfermeras y recursos para cada día, evitando conflictos de asignación.
-- **Tipos de eventos soportados**:
-  - Consulta general
-  - Cirugía programada
-  - Emergencia
-  - Chequeo rutinario
-  - Terapia
-  - Exámenes Médicos
-- **Eliminación de eventos**: Interfaz dedicada para seleccionar y eliminar eventos de un día específico.
-- **Estadísticas**: Visualización del total de eventos, eventos por tipo y doctores más ocupados.
-- **Indicadores visuales**: Los días con eventos se resaltan en verde en el calendario; tooltips muestran un resumen al pasar el cursor.
-- **Navegación por día**: Botón "Día Siguiente" para avanzar día a día, con gestión automática de eventos pendientes.
-- **Base de datos local**: Almacenamiento persistente con SQLite, sin dependencias externas.
+- **Calendario interactivo**: Visualización mensual con navegación
+  entre meses y años (2020‑2030).
+- **Gestión de eventos con horario**: Cada evento tiene hora de
+  inicio y fin (granularidad de 30 minutos, de 08:00 a 20:00).
+- **Control de disponibilidad por intervalo**: El sistema verifica
+  que los recursos no estén ocupados en el mismo horario, no solo
+  en el mismo día.
+- **Motor de restricciones**: Valida co-requisitos (inclusión) y
+  exclusiones mutuas antes de permitir la creación de un evento.
+- **Búsqueda automática de horarios** ("Buscar Hueco"): Encuentra
+  el próximo slot donde todos los recursos necesarios están libres.
+- **Vista de agenda por recurso**: Muestra todos los eventos de un
+  doctor, enfermera o recurso específico.
+- **Persistencia JSON**: Exporta e importa toda la base de datos
+  a/con un archivo JSON estándar.
+- **Archivo de datos de ejemplo**: Incluye `example_data.json` con
+  7 eventos de demostración.
+- **Estadísticas**: Total de eventos, distribución por tipo y
+  doctores más ocupados.
+- **Eliminación de eventos**: Interfaz con checkboxes para
+  selección múltiple y confirmación.
+- **Indicadores visuales**: Días con eventos en verde, tooltips
+  con resumen al pasar el cursor.
+
+---
+
+## Restricciones del Dominio Hospitalario
+
+El núcleo del proyecto son las reglas de negocio que gobiernan la
+asignación de recursos.  Están definidas en `constraints.py` y se
+validan automáticamente al guardar cada evento.
+
+### Co‑requisitos (Inclusión)
+
+Un recurso exige que otro recurso complementario también esté
+presente en el mismo evento.
+
+| ID | Regla | Ejemplo |
+|----|-------|---------|
+| `req_quirofano_dos_enfermeras` | Si el evento usa un quirófano (Quirófano 1 o Quirófano 2), deben asignarse **al menos 2 enfermeras**. | Una "Cirugía programada" en Quirófano 1 requiere 2 enfermeras. Si solo se asigna 1, el sistema rechaza el evento. |
+| `req_rayosx_doctor_carlos` | El equipo de rayos X solo puede ser operado por el **Dr. Carlos Rodríguez** (radiólogo certificado). | Si se selecciona "Equipo de rayos X" y el doctor es "Dr. Juan García", el sistema rechaza el evento. |
+| `req_ultrasonido_doctora_maria` | El equipo de ultrasonido solo puede ser operado por la **Dra. María López** (especialista en imágenes). | Similar al anterior, pero con la Dra. María López. |
+| `req_ambulancia_dos_enfermeras` | Si el evento usa la ambulancia, deben asignarse **2 enfermeras** (una para el paciente y otra para el equipo). | Una "Emergencia" con ambulancia requiere 2 enfermeras. |
+| `req_consultorio_una_enfermera` | Todo consultorio requiere **al menos 1 enfermera** para asistir al doctor. | Una "Consulta general" en Consultorio 101 sin enfermera es rechazada. |
+
+### Exclusiones Mutuas
+
+Ciertos recursos no pueden coexistir en un mismo evento por razones
+de seguridad, disponibilidad o política interna.
+
+| ID | Regla | Ejemplo |
+|----|-------|---------|
+| `exc_quirofano_consultorio` | Un quirófano y un consultorio **no pueden usarse en el mismo evento** (son espacios mutuamente excluyentes). | Asignar "Quirófano 1" y "Consultorio 101" al mismo evento es rechazado. |
+| `exc_rayosx_ultrasonido` | Los equipos de rayos X y ultrasonido **no pueden usarse juntos** por protocolo de seguridad. | Asignar ambos equipos al mismo "Examenes Medicos" es rechazado. |
+| `exc_ambulancia_rayosx` | La ambulancia no puede estar asignada al mismo tiempo que el equipo de rayos X (debe estar disponible para emergencias externas). | Asignar "Ambulancia" y "Equipo de rayos X" al mismo evento es rechazado. |
+
+---
+
+## Tipos de Evento y Recursos Asociados
+
+| Tipo de Evento | Doctor | Enfermeras | Recurso Principal | Recurso Adicional |
+|----------------|--------|------------|-------------------|-------------------|
+| Consulta general | 1 | 1 | Consultorio | — |
+| Cirugía programada | 1 | 2 | Quirófano | — |
+| Emergencia | 1 | 2 | Quirófano / Sala de emergencias | Ambulancia |
+| Chequeo rutinario | 1 | 1 | Consultorio | — |
+| Terapia | 1 | No requerida | Consultorio | — |
+| Exámenes Médicos | 1 | 1 | Consultorio | Equipo médico |
 
 ---
 
@@ -34,9 +101,9 @@ El sistema utiliza una base de datos SQLite para la persistencia de datos, lo qu
 
 | Requisito | Versión mínima |
 |-----------|---------------|
-| Python    | 3.8 o superior |
-| Tkinter   | Incluido con Python (paquete estándar) |
-| SQLite3   | Incluido con Python (paquete estándar) |
+| Python | 3.8 o superior |
+| Tkinter | Incluido con Python |
+| SQLite3 | Incluido con Python |
 
 ### Sistemas operativos compatibles
 
@@ -44,156 +111,102 @@ El sistema utiliza una base de datos SQLite para la persistencia de datos, lo qu
 - macOS 10.14 o superior
 - Linux (con soporte para Tkinter)
 
-> **Nota**: En algunas distribuciones de Linux, Tkinter no viene preinstalado. En ese caso, instálelo con:
+> **Nota**: En Linux, si Tkinter no viene preinstalado:
 > ```bash
-> # Debian/Ubuntu
-> sudo apt-get install python3-tk
->
-> # Fedora
-> sudo dnf install python3-tkinter
->
-> # Arch Linux
-> sudo pacman -S tk
+> sudo apt-get install python3-tk        # Debian/Ubuntu
+> sudo dnf install python3-tkinter       # Fedora
+> sudo pacman -S tk                      # Arch
 > ```
 
 ---
 
 ## Instalación
 
-### 1. Clonar el repositorio
-
 ```bash
 git clone https://github.com/LuisDa04/Proyecto-de-gestor-de-Eventos.git
 cd Proyecto-de-gestor-de-Eventos
+python --version    # Debe ser 3.8+
 ```
 
-### 2. Verificar la instalación de Python
-
+Verificar Tkinter:
 ```bash
-python --version
-# o
-python3 --version
+python -c "import tkinter; print('OK')"
 ```
-
-Asegúrese de que la versión sea 3.8 o superior.
-
-### 3. Verificar que Tkinter esté disponible
-
-```bash
-python -c "import tkinter; print('Tkinter disponible')"
-```
-
-Si este comando produce un error, instale Tkinter siguiendo las instrucciones de la sección de requisitos.
 
 ---
 
-## Ejecución de la Aplicación
-
-### Ejecutar desde el código fuente
+## Ejecución
 
 ```bash
 python main.py
-# o
-python3 main.py
 ```
 
-### Generar un ejecutable (opcional)
+La base de datos SQLite se crea automáticamente en la primera
+ejecución.
 
-Si desea crear un ejecutable independiente que no requiera Python instalado:
-
-```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed main.py
-```
-
-El ejecutable generado se encontrará en la carpeta `dist/`.
+Para cargar los datos de ejemplo desde el menú:
+**Archivo → Importar desde JSON** → seleccionar `example_data.json`.
 
 ---
 
 ## Guía de Uso
 
-### Ventana Principal - Calendario
+### Ventana Principal
 
-Al iniciar la aplicación, se muestra el calendario del mes actual con el título **"Hospital Regional"**.
+Al iniciar se muestra el calendario del mes actual con el título
+**"Hospital Regional"**.
 
 #### Navegación
 
-- **Selector de mes**: Use el desplegable "Mes" en la parte superior para cambiar el mes.
-- **Selector de año**: Use el desplegable "Año" para cambiar el año (rango: 2020-2030).
-- **Seleccionar un día**: Haga **clic simple** en cualquier día del calendario. El día seleccionado se resaltará en azul oscuro.
-- **Botón "Día Siguiente"**: Avanza la selección al día siguiente. Si el día actual tiene eventos, se abrirá una ventana para gestionar (eliminar) dichos eventos antes de avanzar.
+- **Selector de mes/año**: Cambia la vista del calendario.
+- **Clic simple**: Selecciona un día (se resalta en azul oscuro).
+- **Doble clic**: Abre la ventana de creación de evento para ese día.
+- **Tooltip**: Al pasar el cursor sobre un día con eventos, muestra
+  un resumen con horario y doctor.
+- **Botón "Día Siguiente"**: Avanza al día siguiente. Si el día
+  actual tiene eventos, abre la ventana de eliminación.
 
-#### Indicadores visuales
+### Crear un Evento (Doble Clic)
 
-- **Fondo blanco**: Día sin eventos.
-- **Fondo verde claro**: Día con eventos programados.
-- **Fondo azul oscuro con texto blanco**: Día actualmente seleccionado.
-- **Tooltip**: Al pasar el cursor sobre un día con eventos, se muestra un resumen con hasta 3 eventos.
+1. Seleccione el **tipo de evento**.
+2. Seleccione la **hora de inicio** y **hora de fin** del evento.
+   (horario hospitalario: 08:00‑20:00, intervalos de 30 min).
+3. Si no sabe qué horario elegir, presione **"🔍 Buscar Hueco
+   Disponible"** para que el sistema sugiera el próximo intervalo
+   donde todos los recursos necesarios estén libres.
+4. Seleccione el **doctor**, **enfermera(s)** y **recurso(s)**.
+   Las listas se filtran automáticamente según el horario escogido.
+5. Presione **"Guardar"**.
+6. El sistema valida las restricciones del dominio antes de guardar.
+   Si algo no cumple las reglas, muestra un mensaje de error claro.
 
----
+### Ver Agenda de un Recurso
 
-### Crear un Evento
+**Ver → Agenda del Recurso**
 
-1. Haga **doble clic** en el día deseado del calendario.
-2. Se abrirá la ventana **"Detalles"** con los siguientes campos:
+Seleccione el tipo de recurso (doctor, enfermera, recurso) y el
+nombre.  La ventana muestra todos los eventos en los que participa,
+ordenados por fecha y hora.
 
-| Campo | Descripción |
-|-------|-------------|
-| **Evento** | Tipo de evento médico (obligatorio) |
-| **Doctor** | Doctor asignado (obligatorio) |
-| **Enfermera(s)** | Enfermera(s) asignada(s) (varía según el tipo de evento) |
-| **Recurso(s)** | Recurso(s) hospitalario(s) necesario(s) |
+### Exportar / Importar JSON
 
-3. Seleccione el **tipo de evento**. La interfaz se adaptará automáticamente:
-
-#### Configuración según tipo de evento
-
-| Tipo de Evento | Doctor | Enfermeras | Recurso Principal | Recurso Adicional |
-|----------------|--------|------------|-------------------|-------------------|
-| Consulta general | 1 | 1 | Consultorio | - |
-| Cirugía programada | 1 | 2 | Quirófano | - |
-| Emergencia | 1 | 2 | Quirófano/Sala de emergencias | Ambulancia |
-| Chequeo rutinario | 1 | 1 | Consultorio | - |
-| Terapia | 1 | No requerida | Consultorio | - |
-| Exámenes Médicos | 1 | 1 | Consultorio | Equipo médico |
-
-4. Complete todos los campos requeridos.
-5. Haga clic en **"Guardar"** para registrar el evento, o **"Cerrar"** para cancelar.
-
-> **Importante**: Solo se muestran los recursos que están disponibles para ese día. Si un doctor, enfermera o recurso ya fue asignado a otro evento en el mismo día, no aparecerá en las listas desplegables.
-
----
+- **Archivo → Exportar a JSON**: Guarda toda la base de datos
+  (eventos + configuración de recursos) en un archivo JSON.
+- **Archivo → Importar desde JSON**: Carga un archivo JSON y
+  reemplaza los datos actuales.  Útil para cambiar entre dominios
+  o restaurar copias de seguridad.
 
 ### Eliminar Eventos
 
-Existen dos formas de acceder a la eliminación de eventos:
+- **Opción 1**: Seleccione un día con eventos → presione
+  **"Día Siguiente"** → se abre la ventana de eliminación.
+- Seleccione los eventos con checkboxes → **"Eliminar"** (con
+  confirmación).
 
-#### Opción 1: Mediante el botón "Día Siguiente"
+### Estadísticas
 
-1. Seleccione un día que tenga eventos (fondo verde).
-2. Presione el botón **"Día Siguiente"**.
-3. Si el día seleccionado tiene eventos, se abrirá automáticamente la ventana de eliminación.
-
-#### Ventana de Eliminación
-
-- Se muestra una lista de todos los eventos del día con sus detalles (tipo, doctor, enfermeras, recursos).
-- Cada evento tiene un **checkbox** para seleccionarlo.
-- Botones disponibles:
-  - **"Seleccionar Todos"**: Marca todos los eventos.
-  - **"Deseleccionar Todos"**: Desmarca todos los eventos.
-  - **"Eliminar"**: Elimina los eventos seleccionados (con confirmación).
-  - **"Cancelar"**: Cierra la ventana sin eliminar.
-
----
-
-### Ver Estadísticas
-
-1. En la barra de menú superior, haga clic en **"Archivo"**.
-2. Seleccione **"Ver Estadísticas"**.
-3. Se mostrará una ventana con:
-   - Total de eventos registrados.
-   - Cantidad de eventos por tipo.
-   - Los 5 doctores más ocupados (con mayor cantidad de eventos asignados).
+**Archivo → Ver Estadísticas**: Muestra total de eventos,
+distribución por tipo y doctores más ocupados.
 
 ---
 
@@ -201,96 +214,83 @@ Existen dos formas de acceder a la eliminación de eventos:
 
 ```
 Proyecto-de-gestor-de-Eventos/
-|-- main.py            # Punto de entrada de la aplicación y orquestador principal
-|-- calendario.py      # Componente de calendario interactivo (interfaz gráfica)
-|-- window.py          # Ventana de creación/detalle de eventos
-|-- window2.py         # Ventana de eliminación de eventos
-|-- database.py        # Gestor de base de datos SQLite
-|-- utils.py           # Utilidades compartidas (scroll, centrado de ventanas)
-|-- README.md          # Este archivo - documentación del proyecto
+├── main.py                # Punto de entrada y orquestador
+├── calendario.py          # Calendario interactivo (GUI)
+├── window.py              # Ventana de creación de eventos
+├── window2.py             # Ventana de eliminación de eventos
+├── database.py            # Gestor de base de datos SQLite
+├── constraints.py         # Motor de restricciones del dominio
+├── json_handler.py        # Exportación/importación JSON
+├── resource_view.py       # Vista de agenda de un recurso
+├── utils.py               # Utilidades compartidas
+├── example_data.json      # Archivo de datos de ejemplo
+├── README.md              # Documentación del proyecto
+└── Proyecto 1.md          # Enunciado original del proyecto
 ```
 
 ### Descripción de los Módulos
 
-#### `main.py` - Aplicación Principal
-Punto de entrada del sistema. Inicializa la ventana principal, la base de datos y el calendario. Coordina la comunicación entre todos los componentes: creación de eventos, eliminación, carga de datos por mes y visualización de estadísticas.
-
-#### `calendario.py` - Calendario Interactivo
-Implementa la clase `CalendarioBasico` que renderiza un calendario mensual con Tkinter. Gestiona la selección de días, doble clic para crear eventos, tooltips informativos, navegación entre meses y la lógica del botón "Día Siguiente".
-
-#### `window.py` - Ventana de Detalle de Eventos
-Implementa la clase `VentanaDetalle`, una ventana modal que adapta dinámicamente sus campos según el tipo de evento seleccionado. Gestiona la validación de datos y la asignación de recursos disponibles.
-
-#### `window2.py` - Ventana de Eliminación
-Implementa la clase `VentanaEliminarEventos`, una ventana modal con checkboxes que permite seleccionar múltiples eventos para eliminarlos en lote, con confirmación previa.
-
-#### `database.py` - Gestor de Base de Datos
-Implementa la clase `DatabaseManager` que encapsula todas las operaciones con SQLite: creación de tablas, inserción de datos iniciales (doctores, enfermeras, recursos), CRUD de eventos, consulta de disponibilidad de recursos y generación de estadísticas.
-
-#### `utils.py` - Utilidades Compartidas
-Contiene funciones auxiliares reutilizadas por las ventanas del sistema: `centrar_ventana()` para posicionar ventanas modales centradas respecto al padre, y `crear_frame_scrollable()` para construir áreas desplazables con scrollbar.
+| Módulo | Propósito |
+|--------|-----------|
+| `main.py` | Inicializa la ventana, menú, BD y calendario. Coordina todos los componentes. |
+| `calendario.py` | Renderiza el calendario mensual. Navegación, tooltips, selección de días. |
+| `window.py` | Ventana de creación de eventos con time‑pickers, filtrado dinámico, validación de restricciones y botón "Buscar Hueco". |
+| `window2.py` | Ventana de eliminación múltiple con checkboxes. |
+| `database.py` | CRUD de eventos, migración de esquema, control de disponibilidad por intervalo de tiempo, búsqueda de huecos y estadísticas. |
+| `constraints.py` | Define y evalúa las reglas de co‑requisito y exclusión mutua. |
+| `json_handler.py` | Serializa/deserializa el estado completo de la app a/desde JSON. |
+| `resource_view.py` | Ventana que muestra la agenda completa de un doctor, enfermera o recurso. |
+| `utils.py` | Funciones auxiliares: centrar ventanas, crear áreas scrollables. |
 
 ---
 
 ## Base de Datos
 
-### Esquema de Tablas
+### Esquema
 
 #### Tabla `eventos`
 
 | Columna | Tipo | Descripción |
 |---------|------|-------------|
-| id | INTEGER (PK) | Identificador único del evento |
+| id | INTEGER (PK) | Identificador único |
 | año | INTEGER | Año del evento |
 | mes | INTEGER | Mes del evento |
 | dia | INTEGER | Día del evento |
+| hora_inicio | TEXT | Hora de inicio (HH:MM) |
+| hora_fin | TEXT | Hora de fin (HH:MM) |
 | tipo_evento | TEXT | Tipo de evento médico |
 | doctor | TEXT | Doctor asignado |
-| enfermera | TEXT | Primera enfermera asignada |
+| enfermera | TEXT | Primera enfermera |
 | enfermera2 | TEXT | Segunda enfermera (si aplica) |
 | recurso1 | TEXT | Recurso principal |
 | recurso2 | TEXT | Recurso adicional (si aplica) |
 | notas | TEXT | Notas adicionales |
-| fecha_creacion | TIMESTAMP | Fecha y hora de creación del registro |
+| fecha_creacion | TIMESTAMP | Fecha de creación del registro |
 
 #### Tabla `configuraciones`
 
 | Columna | Tipo | Descripción |
 |---------|------|-------------|
 | id | INTEGER (PK) | Identificador único |
-| tipo | TEXT | Tipo de recurso: `doctor`, `enfermera` o `recurso` |
+| tipo | TEXT | Tipo: `doctor`, `enfermera` o `recurso` |
 | nombre | TEXT | Nombre del recurso |
-| disponible | BOOLEAN | Indica si el recurso está activo (1) o inactivo (0) |
+| disponible | BOOLEAN | Activo (1) o inactivo (0) |
 
 ### Datos Iniciales
 
-La base de datos se inicializa automáticamente con los siguientes recursos:
-
 **Doctores:**
-- Dr. Juan García
-- Dra. María López
-- Dr. Carlos Rodríguez
-- Dra. Ana Martínez
+- Dr. Juan García, Dra. María López, Dr. Carlos Rodríguez,
+  Dra. Ana Martínez
 
 **Enfermeras:**
-- Enf. Rosa González
-- Enf. Jorge Pérez
-- Enf. Marta Díaz
-- Enf. Roberto Castro
-- Enf. Patricia Silva
-- Enf. Andrés Mora
-- Enf. Sandra Rojas
-- Enf. Francisco Navarro
+- Enf. Rosa González, Enf. Jorge Pérez, Enf. Marta Díaz,
+  Enf. Roberto Castro, Enf. Patricia Silva, Enf. Andrés Mora,
+  Enf. Sandra Rojas, Enf. Francisco Navarro
 
-**Recursos Hospitalarios:**
-- Quirófano 1
-- Quirófano 2
-- Sala de emergencias
-- Consultorio 101
-- Consultorio 102
-- Equipo de rayos X
-- Equipo de ultrasonido
-- Ambulancia
+**Recursos:**
+- Quirófano 1, Quirófano 2, Sala de emergencias, Consultorio 101,
+  Consultorio 102, Equipo de rayos X, Equipo de ultrasonido,
+  Ambulancia
 
 ---
 
@@ -298,19 +298,35 @@ La base de datos se inicializa automáticamente con los siguientes recursos:
 
 | Tecnología | Uso |
 |------------|-----|
-| **Python 3** | Lenguaje de programación principal |
-| **Tkinter** | Framework para la interfaz gráfica de escritorio |
-| **SQLite3** | Motor de base de datos relacional embebido |
-| **PyInstaller** | Herramienta para generar ejecutables independientes |
+| **Python 3.13** | Lenguaje principal |
+| **Tkinter** | Interfaz gráfica de escritorio |
+| **SQLite3** | Base de datos relacional embebida |
+| **JSON** | Formato de exportación/importación |
+| **datetime** | Manipulación de fechas y horas |
 
 ---
 
-## Autores
+## Archivo de Datos de Ejemplo
 
-- **Luis David Gil Quintana** - Desarrollo principal
+`example_data.json` contiene 7 eventos de demostración que ilustran
+el uso del sistema:
+
+- **4 jun 2026**: Consulta general (08:00‑09:00), Cirugía programada
+  (09:30‑12:00, con 2 enfermeras), Chequeo rutinario (10:00‑10:30)
+- **5 jun 2026**: Consulta general (08:00‑09:00), Exámenes Médicos
+  con rayos X (09:00‑10:00), Terapia (11:00‑11:30)
+- **6 jun 2026**: Emergencia con ambulancia (14:00‑16:00, con
+  2 enfermeras)
+
+Para cargarlo: **Archivo → Importar desde JSON** → seleccionar
+`example_data.json`.
 
 ---
 
 ## Licencia
 
-Este proyecto fue desarrollado con fines académicos.
+Proyecto desarrollado con fines académicos.
+
+## Autores
+
+- **Luis David Gil Quintana** — Desarrollo principal
