@@ -1,332 +1,339 @@
-# Gestor de Eventos Hospitalarios
+# Informe del Proyecto: Gestor de Eventos Hospitalarios
 
-## Descripción del Proyecto
+## 1. Introducción
 
-**Gestor de Eventos Hospitalarios** es una aplicación de escritorio
-desarrollada en Python con interfaz gráfica (Tkinter) que permite
-administrar y organizar los eventos médicos de un hospital a través
-de un calendario interactivo.
+El presente informe documenta el desarrollo del proyecto "Gestor de
+Eventos Hospitalarios", una aplicación de escritorio desarrollada en
+Python que permite administrar y organizar eventos médicos en un
+hospital a través de un calendario interactivo. El sistema gestiona
+consultas, cirugías, emergencias, chequeos, terapias y exámenes
+médicos, verificando automáticamente la disponibilidad de recursos
+por intervalo de tiempo y respetando un conjunto de restricciones
+propias del dominio hospitalario, como co-requisitos entre recursos
+y exclusiones mutuas.
 
-El sistema gestiona la programación de consultas, cirugías,
-emergencias, chequeos, terapias y exámenes médicos, verificando
-automáticamente la **disponibilidad de recursos por intervalo de
-tiempo** (no solo por día), respetando **restricciones del dominio
-hospitalario** como co-requisitos (ej. un quirófano requiere 2
-enfermeras) y exclusiones mutuas (ej. rayos X y ultrasonido no
-pueden usarse juntos).
+El proyecto fue desarrollado como parte de la asignatura de
+Programación, con el objetivo de aplicar los conceptos fundamentales
+de la programación estructurada, el manejo de estructuras de datos,
+la persistencia de información y el diseño de interfaces de usuario.
+A lo largo del desarrollo se enfrentaron diversos desafíos técnicos
+que permitieron consolidar habilidades en el manejo del lenguaje
+Python y sus bibliotecas estándar.
 
-Además, incorpora un motor de **búsqueda inteligente de horarios**
-("Buscar Hueco") que encuentra el próximo intervalo disponible para
-un evento, y permite **exportar/importar** el estado completo del
-sistema en formato JSON.
+## 2. Descripción del Programa
 
----
+El Gestor de Eventos Hospitalarios es una aplicación con interfaz
+gráfica construida con Tkinter que permite a un usuario planificar
+eventos médicos asignando recursos humanos y materiales, dentro de
+un horario hospitalario definido. La aplicación garantiza que no
+existan conflictos en la asignación de recursos y que se respeten
+las reglas de negocio del dominio hospitalario.
 
-## Características Principales
+Las funcionalidades principales del programa son las siguientes:
 
-- **Calendario interactivo**: Visualización mensual con navegación
-  entre meses y años (2020‑2030).
-- **Gestión de eventos con horario**: Cada evento tiene hora de
-  inicio y fin (granularidad de 30 minutos, de 08:00 a 20:00).
-- **Control de disponibilidad por intervalo**: El sistema verifica
-  que los recursos no estén ocupados en el mismo horario, no solo
-  en el mismo día.
-- **Motor de restricciones**: Valida co-requisitos (inclusión) y
-  exclusiones mutuas antes de permitir la creación de un evento.
-- **Búsqueda automática de horarios** ("Buscar Hueco"): Encuentra
-  el próximo slot donde todos los recursos necesarios están libres.
-- **Vista de agenda por recurso**: Muestra todos los eventos de un
-  doctor, enfermera o recurso específico.
-- **Persistencia JSON**: Exporta e importa toda la base de datos
-  a/con un archivo JSON estándar.
-- **Archivo de datos de ejemplo**: Incluye `example_data.json` con
-  7 eventos de demostración.
-- **Estadísticas**: Total de eventos, distribución por tipo y
-  doctores más ocupados.
-- **Eliminación de eventos**: Interfaz con checkboxes para
-  selección múltiple y confirmación.
-- **Indicadores visuales**: Días con eventos en verde, tooltips
-  con resumen al pasar el cursor.
+- Visualización de un calendario mensual interactivo con navegación
+  entre meses y años, donde los días con eventos se resaltan en
+  color verde y al pasar el cursor sobre ellos se muestra un
+  resumen con los eventos programados.
+- Creación de eventos médicos con selección de tipo de evento,
+  intervalo de tiempo, doctor, enfermeras y recursos. La interfaz
+  se adapta dinámicamente según el tipo de evento seleccionado,
+  mostrando u ocultando campos según sea necesario.
+- Validación automática de restricciones del dominio antes de
+  guardar un evento, incluyendo reglas de co-requisito como que
+  un quirófano requiere dos enfermeras, o que el equipo de rayos X
+  solo puede ser operado por el radiólogo certificado.
+- Búsqueda automática de horarios disponibles mediante el algoritmo
+  "Buscar Hueco", que explora los próximos sesenta días en busca
+  del primer intervalo donde todos los recursos necesarios estén
+  libres.
+- Eliminación de eventos con selección múltiple mediante checkboxes
+  y confirmación previa.
+- Visualización de estadísticas generales, incluyendo total de
+  eventos, distribución por tipo y doctores más ocupados.
+- Consulta de la agenda completa de cualquier recurso, ya sea un
+  doctor, una enfermera o un recurso material, mostrando todos sus
+  eventos ordenados por fecha y hora.
+- Exportación e importación del estado completo de la base de datos
+  en formato JSON, permitiendo respaldar y restaurar la información
+  o cambiar entre distintos escenarios de configuración.
+- Persistencia de datos mediante SQLite, con migración automática
+  del esquema para incorporar nuevas funcionalidades sin perder
+  los datos existentes.
 
----
+El programa está diseñado para ejecutarse en los sistemas operativos
+Windows, macOS y Linux, siempre que dispongan de Python 3.8 o
+superior con Tkinter instalado.
 
-## Restricciones del Dominio Hospitalario
+## 3. Decisiones de Diseño
 
-El núcleo del proyecto son las reglas de negocio que gobiernan la
-asignación de recursos.  Están definidas en `constraints.py` y se
-validan automáticamente al guardar cada evento.
+### 3.1 Lenguaje de Programación y Bibliotecas
 
-### Co‑requisitos (Inclusión)
+Se eligió Python como lenguaje de programación por su claridad
+sintáctica, su amplia biblioteca estándar y su facilidad para crear
+prototipos funcionales en poco tiempo. La decisión de utilizar
+exclusivamente la biblioteca estándar de Python, sin recurrir a
+dependencias externas, fue intencionada: esto garantiza que el
+programa pueda ejecutarse en cualquier entorno con una instalación
+básica de Python, sin necesidad de instalar paquetes adicionales
+mediante pip.
 
-Un recurso exige que otro recurso complementario también esté
-presente en el mismo evento.
+Tkinter fue seleccionado como framework de interfaz gráfica por ser
+el único incluido en la biblioteca estándar de Python para este
+propósito. Si bien existen alternativas más modernas como PyQt o
+Kivy, Tkinter ofrece la ventaja de no requerir instalación adicional
+y ser suficiente para las necesidades del proyecto.
 
-| ID | Regla | Ejemplo |
-|----|-------|---------|
-| `req_quirofano_dos_enfermeras` | Si el evento usa un quirófano (Quirófano 1 o Quirófano 2), deben asignarse **al menos 2 enfermeras**. | Una "Cirugía programada" en Quirófano 1 requiere 2 enfermeras. Si solo se asigna 1, el sistema rechaza el evento. |
-| `req_rayosx_doctor_carlos` | El equipo de rayos X solo puede ser operado por el **Dr. Carlos Rodríguez** (radiólogo certificado). | Si se selecciona "Equipo de rayos X" y el doctor es "Dr. Juan García", el sistema rechaza el evento. |
-| `req_ultrasonido_doctora_maria` | El equipo de ultrasonido solo puede ser operado por la **Dra. María López** (especialista en imágenes). | Similar al anterior, pero con la Dra. María López. |
-| `req_ambulancia_dos_enfermeras` | Si el evento usa la ambulancia, deben asignarse **2 enfermeras** (una para el paciente y otra para el equipo). | Una "Emergencia" con ambulancia requiere 2 enfermeras. |
-| `req_consultorio_una_enfermera` | Todo consultorio requiere **al menos 1 enfermera** para asistir al doctor. | Una "Consulta general" en Consultorio 101 sin enfermera es rechazada. |
+SQLite se eligió como motor de base de datos por su naturaleza
+embebida: no requiere un servidor separado, los datos se almacenan
+en un único archivo y la biblioteca sqlite3 viene incluida en la
+instalación estándar de Python. Esto simplifica enormemente la
+distribución del programa.
+
+### 3.2 Estructura del Código
+
+El código se organizó en módulos independientes siguiendo el
+principio de separación de responsabilidades. Cada módulo tiene
+una función claramente definida:
+
+- main.py actúa como orquestador, inicializando la ventana
+  principal, la base de datos y el calendario, y coordinando la
+  comunicación entre los distintos componentes.
+- calendario.py se encarga exclusivamente de la representación
+  visual del calendario mensual y la interacción del usuario con
+  este.
+- database.py encapsula todas las operaciones de base de datos,
+  incluyendo las consultas de disponibilidad con resolución de
+  conflictos por intervalo de tiempo.
+- constraints.py define y evalúa las reglas de negocio del dominio
+  hospitalario, separando la lógica de validación del resto de la
+  aplicación.
+- json_handler.py gestiona la exportación e importación de datos
+  en formato JSON.
+- resource_view.py proporciona una interfaz para consultar la
+  agenda de un recurso específico.
+- utils.py contiene funciones auxiliares reutilizables.
+
+Esta organización facilita el mantenimiento del código, permite
+probar cada módulo de forma independiente y hace que sea sencillo
+extender la funcionalidad en el futuro.
+
+### 3.3 Manejo de Intervalos de Tiempo
+
+Una de las decisiones de diseño más importantes fue cómo representar
+y manipular los intervalos de tiempo. Se optó por almacenar las horas
+como cadenas en formato HH:MM y convertirlas a minutos desde la
+medianoche para las comparaciones. La función horarios_se_superponen
+implementa la lógica de detección de conflictos utilizando la
+fórmula clásica de superposición de intervalos: dos intervalos se
+superponen si el inicio de uno es menor que el fin del otro y
+viceversa.
+
+Se definió una granularidad de treinta minutos para los intervalos,
+con un horario hospitalario de 08:00 a 20:00. Esto proporciona un
+equilibrio adecuado entre flexibilidad y simplicidad.
+
+### 3.4 Motor de Restricciones
+
+El motor de restricciones se diseñó como un conjunto de reglas
+declarativas evaluadas por una función central. Cada regla incluye
+un identificador único, una descripción legible, una función de
+aplicación que determina si la regla es relevante para el evento,
+una función de validación que comprueba si se cumple, y un mensaje
+de error descriptivo. Este diseño permite añadir nuevas reglas sin
+modificar la lógica de validación existente.
+
+Las reglas se dividen en dos categorías: co-requisitos, que exigen
+que ciertos recursos estén presentes juntos, y exclusiones mutuas,
+que prohíben que ciertos recursos aparezcan juntos en el mismo
+evento.
+
+### 3.5 Interfaz de Usuario
+
+La interfaz de usuario se diseñó pensando en la usabilidad. El
+calendario ocupa la mayor parte de la pantalla y proporciona
+retroalimentación visual inmediata: los días con eventos se
+muestran en verde, el día seleccionado en azul oscuro y los
+tooltips ofrecen información detallada al pasar el cursor.
+
+La ventana de creación de eventos se adapta dinámicamente según
+el tipo de evento seleccionado, mostrando los campos necesarios
+y filtrando los recursos disponibles según el horario escogido.
+El botón "Buscar Hueco" proporciona una asistencia inteligente
+que sugiere automáticamente el mejor horario disponible.
+
+## 4. Algoritmo de Búsqueda de Huecos
+
+Uno de los componentes más interesantes del proyecto es el
+algoritmo de búsqueda automática de horarios, implementado en el
+método buscar_hueco_disponible de la clase DatabaseManager. Este
+algoritmo resuelve un problema clásico de planificación: encontrar
+el primer intervalo de tiempo donde todos los recursos necesarios
+estén disponibles.
+
+El algoritmo funciona de la siguiente manera:
+
+1. Recibe como entrada la lista de recursos necesarios, la cantidad
+   de enfermeras requeridas, la duración del evento en minutos y
+   opcionalmente una fecha de inicio.
+2. Comienza a explorar desde la fecha actual o desde la fecha
+   proporcionada, avanzando día por día hasta un máximo de sesenta
+   días en el futuro.
+3. Para cada día, itera sobre los intervalos de treinta minutos
+   dentro del horario hospitalario (08:00 a 20:00).
+4. Para cada intervalo, consulta qué recursos están ocupados en ese
+   momento y verifica que todos los recursos solicitados estén
+   libres y que haya suficientes enfermeras disponibles.
+5. Si encuentra un intervalo que cumple todas las condiciones, lo
+   devuelve inmediatamente como resultado.
+6. Si agota todos los días sin encontrar un intervalo, devuelve
+   None.
+
+Este algoritmo tiene una complejidad temporal que depende del
+número de días a explorar, la cantidad de intervalos por día y
+el número de eventos existentes en la base de datos. Para el caso
+peor de sesenta días con veinticuatro intervalos de treinta minutos
+cada uno y una base de datos con cientos de eventos, el algoritmo
+se ejecuta en tiempo aceptable para una aplicación interactiva.
+
+## 5. Restricciones del Dominio
+
+El dominio hospitalario elegido para el proyecto presenta una rica
+variedad de reglas de negocio que permiten demostrar las capacidad
+del sistema para manejar restricciones complejas. Se implementaron
+un total de ocho reglas distribuidas en dos categorías.
+
+### Co-requisitos (Inclusión)
+
+Las reglas de co-requisito establecen que ciertos recursos exigen
+la presencia de otros recursos complementarios en el mismo evento.
+Se implementaron las siguientes reglas:
+
+- Los quirófanos requieren al menos dos enfermeras asignadas, ya
+  que una cirugía necesita personal de apoyo suficiente.
+- El equipo de rayos X solo puede ser operado por el doctor Carlos
+  Rodríguez, que es el radiólogo certificado del hospital.
+- El equipo de ultrasonido solo puede ser utilizado por la doctora
+  María López, especialista en imágenes médicas.
+- La ambulancia requiere dos enfermeras, una para atender al
+  paciente y otra para manejar el equipo médico durante el traslado.
+- Todo consultorio requiere al menos una enfermera para asistir al
+  doctor durante la consulta.
 
 ### Exclusiones Mutuas
 
-Ciertos recursos no pueden coexistir en un mismo evento por razones
-de seguridad, disponibilidad o política interna.
+Las reglas de exclusión mutua prohíben que ciertos recursos
+aparezcan juntos en el mismo evento:
 
-| ID | Regla | Ejemplo |
-|----|-------|---------|
-| `exc_quirofano_consultorio` | Un quirófano y un consultorio **no pueden usarse en el mismo evento** (son espacios mutuamente excluyentes). | Asignar "Quirófano 1" y "Consultorio 101" al mismo evento es rechazado. |
-| `exc_rayosx_ultrasonido` | Los equipos de rayos X y ultrasonido **no pueden usarse juntos** por protocolo de seguridad. | Asignar ambos equipos al mismo "Examenes Medicos" es rechazado. |
-| `exc_ambulancia_rayosx` | La ambulancia no puede estar asignada al mismo tiempo que el equipo de rayos X (debe estar disponible para emergencias externas). | Asignar "Ambulancia" y "Equipo de rayos X" al mismo evento es rechazado. |
+- Un quirófano y un consultorio no pueden asignarse simultáneamente
+  porque representan espacios físicos diferentes y mutuamente
+  excluyentes.
+- Los equipos de rayos X y ultrasonido no pueden usarse juntos por
+  protocolos de seguridad del hospital.
+- La ambulancia no puede estar asignada al mismo tiempo que el
+  equipo de rayos X, ya que la ambulancia debe permanecer
+  disponible para emergencias externas.
 
----
+Estas restricciones se validan automáticamente antes de guardar
+cada evento y, si alguna se viola, el sistema muestra un mensaje
+de error claro que explica la regla incumplida.
 
-## Tipos de Evento y Recursos Asociados
+## 6. Dificultades Encontradas y Soluciones
 
-| Tipo de Evento | Doctor | Enfermeras | Recurso Principal | Recurso Adicional |
-|----------------|--------|------------|-------------------|-------------------|
-| Consulta general | 1 | 1 | Consultorio | — |
-| Cirugía programada | 1 | 2 | Quirófano | — |
-| Emergencia | 1 | 2 | Quirófano / Sala de emergencias | Ambulancia |
-| Chequeo rutinario | 1 | 1 | Consultorio | — |
-| Terapia | 1 | No requerida | Consultorio | — |
-| Exámenes Médicos | 1 | 1 | Consultorio | Equipo médico |
+Durante el desarrollo del proyecto surgieron diversas dificultades
+que requirieron análisis y soluciones creativas.
 
----
+### 6.1 Migración de la Base de Datos
 
-## Requisitos del Sistema
+Una de las primeras dificultades fue añadir las columnas de tiempo
+a la base de datos existente sin perder los datos almacenados.
+La solución fue implementar un mecanismo de migración que verifica
+la existencia de las columnas mediante PRAGMA table_info y las
+añade con ALTER TABLE si es necesario. Esto permite que el programa
+funcione tanto con bases de datos nuevas como con bases creadas
+por versiones anteriores.
 
-### Software necesario
+### 6.2 Detección de Conflictos por Intervalo
 
-| Requisito | Versión mínima |
-|-----------|---------------|
-| Python | 3.8 o superior |
-| Tkinter | Incluido con Python |
-| SQLite3 | Incluido con Python |
+Originalmente, el sistema solo verificaba la disponibilidad de
+recursos por día completo. Migrar a un sistema de verificación por
+intervalo de tiempo requirió rediseñar las consultas SQL y añadir
+la lógica de superposición de intervalos. La solución fue crear
+una función independiente para la detección de superposición y
+modificar el método obtener_recursos_disponibles para aceptar
+parámetros de hora y realizar el filtrado temporal directamente
+en la aplicación.
 
-### Sistemas operativos compatibles
+### 6.3 Integración de Restricciones en la Interfaz
 
-- Windows 10 / 11
-- macOS 10.14 o superior
-- Linux (con soporte para Tkinter)
+Incorporar la validación de restricciones en el flujo de creación
+de eventos requirió coordinar la interfaz de usuario con el motor
+de validación. La solución fue validar las restricciones en el
+momento de guardar, justo después de la validación de campos
+obligatorios pero antes de escribir en la base de datos. Esto
+permite que el usuario complete todos los campos primero y luego
+reciba retroalimentación sobre las reglas de negocio.
 
-> **Nota**: En Linux, si Tkinter no viene preinstalado:
-> ```bash
-> sudo apt-get install python3-tk        # Debian/Ubuntu
-> sudo dnf install python3-tkinter       # Fedora
-> sudo pacman -S tk                      # Arch
-> ```
+### 6.4 Diseño del Algoritmo de Búsqueda de Huecos
 
----
+El diseño del algoritmo de búsqueda de huecos presentó el desafío
+de equilibrar la exhaustividad con la eficiencia. La solución fue
+limitar la búsqueda a sesenta días en el futuro y utilizar
+intervalos de treinta minutos, lo que proporciona un equilibrio
+adecuado entre encontrar un hueco y no consumir demasiados
+recursos de cómputo.
 
-## Instalación
+## 7. Guía de Uso
 
-```bash
-git clone https://github.com/LuisDa04/Proyecto-de-gestor-de-Eventos.git
-cd Proyecto-de-gestor-de-Eventos
-python --version    # Debe ser 3.8+
-```
+Para ejecutar el programa, simplemente abra una terminal en el
+directorio del proyecto y ejecute:
 
-Verificar Tkinter:
-```bash
-python -c "import tkinter; print('OK')"
-```
-
----
-
-## Ejecución
-
-```bash
 python main.py
-```
 
-La base de datos SQLite se crea automáticamente en la primera
-ejecución.
+Al iniciar, se mostrará el calendario del mes actual. Para crear
+un evento, haga doble clic en el día deseado. Seleccione el tipo
+de evento, el horario y los recursos necesarios. Si no sabe qué
+horario elegir, presione el botón "Buscar Hueco" para obtener una
+sugerencia automática. Una vez completados todos los campos,
+presione "Guardar". El sistema validará automáticamente las
+restricciones y, si todo es correcto, guardará el evento.
 
-Para cargar los datos de ejemplo desde el menú:
-**Archivo → Importar desde JSON** → seleccionar `example_data.json`.
+Para eliminar eventos, seleccione un día con eventos y presione
+el botón "Día Siguiente". Se abrirá una ventana con la lista de
+eventos del día, donde podrá seleccionar cuáles eliminar.
 
----
+Para consultar la agenda de un recurso, use el menú "Ver" y
+seleccione "Agenda del Recurso". Elija el tipo de recurso y su
+nombre para ver todos los eventos asociados.
 
-## Guía de Uso
+Para exportar o importar datos, use las opciones del menú
+"Archivo".
 
-### Ventana Principal
+## 8. Conclusiones
 
-Al iniciar se muestra el calendario del mes actual con el título
-**"Hospital Regional"**.
+El desarrollo de este proyecto permitió aplicar y consolidar
+conceptos fundamentales de programación, incluyendo el manejo
+de estructuras de datos, la persistencia de información, el
+diseño de interfaces de usuario y la implementación de algoritmos
+de búsqueda. La organización modular del código facilita su
+mantenimiento y extensión futura.
 
-#### Navegación
+La elección de Python como lenguaje de programación, combinada
+con la biblioteca estándar, demostró ser adecuada para este tipo
+de aplicación, permitiendo desarrollar una solución funcional sin
+dependencias externas. Tkinter, aunque limitado en comparación
+con frameworks más modernos, resultó suficiente para implementar
+una interfaz de usuario funcional y atractiva.
 
-- **Selector de mes/año**: Cambia la vista del calendario.
-- **Clic simple**: Selecciona un día (se resalta en azul oscuro).
-- **Doble clic**: Abre la ventana de creación de evento para ese día.
-- **Tooltip**: Al pasar el cursor sobre un día con eventos, muestra
-  un resumen con horario y doctor.
-- **Botón "Día Siguiente"**: Avanza al día siguiente. Si el día
-  actual tiene eventos, abre la ventana de eliminación.
+El motor de restricciones y el algoritmo de búsqueda de huecos
+representan los componentes más sofisticados del proyecto, y su
+implementación exitosa demuestra la capacidad del sistema para
+resolver problemas reales de planificación y asignación de
+recursos.
 
-### Crear un Evento (Doble Clic)
+## 9. Referencias
 
-1. Seleccione el **tipo de evento**.
-2. Seleccione la **hora de inicio** y **hora de fin** del evento.
-   (horario hospitalario: 08:00‑20:00, intervalos de 30 min).
-3. Si no sabe qué horario elegir, presione **"🔍 Buscar Hueco
-   Disponible"** para que el sistema sugiera el próximo intervalo
-   donde todos los recursos necesarios estén libres.
-4. Seleccione el **doctor**, **enfermera(s)** y **recurso(s)**.
-   Las listas se filtran automáticamente según el horario escogido.
-5. Presione **"Guardar"**.
-6. El sistema valida las restricciones del dominio antes de guardar.
-   Si algo no cumple las reglas, muestra un mensaje de error claro.
-
-### Ver Agenda de un Recurso
-
-**Ver → Agenda del Recurso**
-
-Seleccione el tipo de recurso (doctor, enfermera, recurso) y el
-nombre.  La ventana muestra todos los eventos en los que participa,
-ordenados por fecha y hora.
-
-### Exportar / Importar JSON
-
-- **Archivo → Exportar a JSON**: Guarda toda la base de datos
-  (eventos + configuración de recursos) en un archivo JSON.
-- **Archivo → Importar desde JSON**: Carga un archivo JSON y
-  reemplaza los datos actuales.  Útil para cambiar entre dominios
-  o restaurar copias de seguridad.
-
-### Eliminar Eventos
-
-- **Opción 1**: Seleccione un día con eventos → presione
-  **"Día Siguiente"** → se abre la ventana de eliminación.
-- Seleccione los eventos con checkboxes → **"Eliminar"** (con
-  confirmación).
-
-### Estadísticas
-
-**Archivo → Ver Estadísticas**: Muestra total de eventos,
-distribución por tipo y doctores más ocupados.
-
----
-
-## Estructura del Proyecto
-
-```
-Proyecto-de-gestor-de-Eventos/
-├── main.py                # Punto de entrada y orquestador
-├── calendario.py          # Calendario interactivo (GUI)
-├── window.py              # Ventana de creación de eventos
-├── window2.py             # Ventana de eliminación de eventos
-├── database.py            # Gestor de base de datos SQLite
-├── constraints.py         # Motor de restricciones del dominio
-├── json_handler.py        # Exportación/importación JSON
-├── resource_view.py       # Vista de agenda de un recurso
-├── utils.py               # Utilidades compartidas
-├── example_data.json      # Archivo de datos de ejemplo
-├── README.md              # Documentación del proyecto
-└── Proyecto 1.md          # Enunciado original del proyecto
-```
-
-### Descripción de los Módulos
-
-| Módulo | Propósito |
-|--------|-----------|
-| `main.py` | Inicializa la ventana, menú, BD y calendario. Coordina todos los componentes. |
-| `calendario.py` | Renderiza el calendario mensual. Navegación, tooltips, selección de días. |
-| `window.py` | Ventana de creación de eventos con time‑pickers, filtrado dinámico, validación de restricciones y botón "Buscar Hueco". |
-| `window2.py` | Ventana de eliminación múltiple con checkboxes. |
-| `database.py` | CRUD de eventos, migración de esquema, control de disponibilidad por intervalo de tiempo, búsqueda de huecos y estadísticas. |
-| `constraints.py` | Define y evalúa las reglas de co‑requisito y exclusión mutua. |
-| `json_handler.py` | Serializa/deserializa el estado completo de la app a/desde JSON. |
-| `resource_view.py` | Ventana que muestra la agenda completa de un doctor, enfermera o recurso. |
-| `utils.py` | Funciones auxiliares: centrar ventanas, crear áreas scrollables. |
-
----
-
-## Base de Datos
-
-### Esquema
-
-#### Tabla `eventos`
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| id | INTEGER (PK) | Identificador único |
-| año | INTEGER | Año del evento |
-| mes | INTEGER | Mes del evento |
-| dia | INTEGER | Día del evento |
-| hora_inicio | TEXT | Hora de inicio (HH:MM) |
-| hora_fin | TEXT | Hora de fin (HH:MM) |
-| tipo_evento | TEXT | Tipo de evento médico |
-| doctor | TEXT | Doctor asignado |
-| enfermera | TEXT | Primera enfermera |
-| enfermera2 | TEXT | Segunda enfermera (si aplica) |
-| recurso1 | TEXT | Recurso principal |
-| recurso2 | TEXT | Recurso adicional (si aplica) |
-| notas | TEXT | Notas adicionales |
-| fecha_creacion | TIMESTAMP | Fecha de creación del registro |
-
-#### Tabla `configuraciones`
-
-| Columna | Tipo | Descripción |
-|---------|------|-------------|
-| id | INTEGER (PK) | Identificador único |
-| tipo | TEXT | Tipo: `doctor`, `enfermera` o `recurso` |
-| nombre | TEXT | Nombre del recurso |
-| disponible | BOOLEAN | Activo (1) o inactivo (0) |
-
-### Datos Iniciales
-
-**Doctores:**
-- Dr. Juan García, Dra. María López, Dr. Carlos Rodríguez,
-  Dra. Ana Martínez
-
-**Enfermeras:**
-- Enf. Rosa González, Enf. Jorge Pérez, Enf. Marta Díaz,
-  Enf. Roberto Castro, Enf. Patricia Silva, Enf. Andrés Mora,
-  Enf. Sandra Rojas, Enf. Francisco Navarro
-
-**Recursos:**
-- Quirófano 1, Quirófano 2, Sala de emergencias, Consultorio 101,
-  Consultorio 102, Equipo de rayos X, Equipo de ultrasonido,
-  Ambulancia
-
----
-
-## Tecnologías Utilizadas
-
-| Tecnología | Uso |
-|------------|-----|
-| **Python 3.13** | Lenguaje principal |
-| **Tkinter** | Interfaz gráfica de escritorio |
-| **SQLite3** | Base de datos relacional embebida |
-| **JSON** | Formato de exportación/importación |
-| **datetime** | Manipulación de fechas y horas |
-
----
-
-## Archivo de Datos de Ejemplo
-
-`example_data.json` contiene 7 eventos de demostración que ilustran
-el uso del sistema:
-
-- **4 jun 2026**: Consulta general (08:00‑09:00), Cirugía programada
-  (09:30‑12:00, con 2 enfermeras), Chequeo rutinario (10:00‑10:30)
-- **5 jun 2026**: Consulta general (08:00‑09:00), Exámenes Médicos
-  con rayos X (09:00‑10:00), Terapia (11:00‑11:30)
-- **6 jun 2026**: Emergencia con ambulancia (14:00‑16:00, con
-  2 enfermeras)
-
-Para cargarlo: **Archivo → Importar desde JSON** → seleccionar
-`example_data.json`.
-
----
-
-## Licencia
-
-Proyecto desarrollado con fines académicos.
-
-## Autores
-
-- **Luis David Gil Quintana** — Desarrollo principal
+- Documentación oficial de Python: https://docs.python.org/3/
+- Documentación de Tkinter: https://docs.python.org/3/library/tkinter.html
+- Documentación de SQLite: https://docs.python.org/3/library/sqlite3.html
+- Guía de entrega del proyecto: https://github.com/matcom/programming
