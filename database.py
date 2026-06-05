@@ -19,6 +19,15 @@ HORA_CIERRE = 20        # 20:00
 SLOT_MINUTOS = 30       # granularidad de la agenda
 DURACION_DEFECTO = 60   # minutos por defecto para nuevos eventos
 
+DURACION_POR_TIPO = {
+    "Consulta general":  30,
+    "Cirugía programada": 120,
+    "Emergencia":        60,
+    "Chequeo rutinario": 30,
+    "Terapia":           45,
+    "Examenes Medicos":  60,
+}
+
 
 # ---------------------------------------------------------------------------
 # Funciones auxiliares de tiempo
@@ -555,13 +564,17 @@ class DatabaseManager:
         self,
         recursos_necesarios,
         enfermeras_necesarias=1,
-        duracion_minutos=60,
+        duracion_minutos=None,
         desde_fecha=None,
+        tipo_evento=None,
     ):
         """
         Encuentra el próximo intervalo de tiempo **entre los eventos
         ya existentes** donde todos los *recursos_necesarios* estén
         disponibles y haya al menos *enfermeras_necesarias* libres.
+
+        La duración se determina a partir de *tipo_evento* (si se indica)
+        o de *duracion_minutos* (por defecto DURACION_DEFECTO).
 
         El algoritmo analiza día por día los huecos que dejan los
         eventos ya programados (desde HORA_APERTURA hasta HORA_CIERRE),
@@ -571,6 +584,8 @@ class DatabaseManager:
         Retorna:
             (año, mes, dia, hora_inicio, hora_fin) o None si no encuentra.
         """
+        if duracion_minutos is None:
+            duracion_minutos = DURACION_POR_TIPO.get(tipo_evento, DURACION_DEFECTO)
         hoy = desde_fecha or datetime.now()
         inicio_busqueda = datetime(hoy.year, hoy.month, hoy.day, HORA_APERTURA, 0)
 

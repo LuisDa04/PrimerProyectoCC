@@ -12,7 +12,7 @@ from tkinter import ttk, messagebox
 from datetime import datetime
 from utils import centrar_ventana, crear_frame_scrollable
 from constraints import validar_restricciones
-from database import DURACION_DEFECTO, HORA_APERTURA, HORA_CIERRE
+from database import DURACION_DEFECTO, DURACION_POR_TIPO, HORA_APERTURA, HORA_CIERRE
 
 
 class VentanaDetalle:
@@ -349,8 +349,8 @@ class VentanaDetalle:
         resultado = self.db_manager.buscar_hueco_disponible(
             recursos_necesarios=recursos_necesarios,
             enfermeras_necesarias=req["enfermeras"],
-            duracion_minutos=DURACION_DEFECTO,
             desde_fecha=desde,
+            tipo_evento=evento,
         )
 
         if resultado is None:
