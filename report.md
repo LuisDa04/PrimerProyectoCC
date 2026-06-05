@@ -46,7 +46,11 @@ Las funcionalidades principales del programa son las siguientes:
 - Búsqueda automática de horarios disponibles mediante el algoritmo
   "Buscar Hueco", que encuentra el primer hueco entre eventos
   existentes donde todos los recursos necesarios estén libres,
-  comenzando desde las 08:00.
+  usando la duración mínima según el tipo de evento (30 min para
+  consultas, 120 min para cirugías, etc.).
+- Persistencia del estado visual del calendario (día de inicio,
+  días visitados) en la base de datos, sobrevive al cierre de la
+  aplicación y se restaura al abrir.
 - Visualización informativa de eventos al presionar "Día Siguiente"
   sobre un día con eventos, mostrando los detalles sin opción de
   borrado.
@@ -163,7 +167,8 @@ tooltips ofrecen información detallada al pasar el cursor.
 
 La interacción con el calendario se realiza mediante doble clic
 para crear eventos y clic derecho para establecer el día de
-inicio (restringido a hoy o futuro). El botón "Día Siguiente"
+inicio (solo se permite avanzar hacia adelante, no antes del
+día ya marcado). El botón "Día Siguiente"
 permite avanzar día por día, coloreando en púrpura tanto el día
 actual como el siguiente, y mostrando los eventos del día si
 existen mediante una ventana informativa.
@@ -173,7 +178,9 @@ el tipo de evento seleccionado, mostrando los campos necesarios
 y filtrando los recursos disponibles según el horario escogido.
 El botón "Buscar Hueco" proporciona una asistencia inteligente
 que sugiere automáticamente el primer horario disponible
-analizando los intervalos entre eventos existentes.
+analizando los intervalos entre eventos existentes, con una
+duración adaptada al tipo de evento seleccionado (por ejemplo,
+120 minutos para una cirugía programada).
 
 ## 4. Algoritmo de Búsqueda de Huecos
 
@@ -191,7 +198,8 @@ de la siguiente manera:
 
 1. Recibe como entrada la lista de recursos obligatorios, la
    cantidad de enfermeras requeridas, la duración del evento en
-   minutos y el intervalo horario a considerar.
+   minutos (derivada automáticamente del tipo de evento) y el
+   intervalo horario a considerar.
 2. Comienza desde las 08:00 del día indicado y obtiene todos los
    eventos del día que ocupan alguno de los recursos solicitados,
    ordenados por hora de inicio.
@@ -276,8 +284,8 @@ sistema validará automáticamente las restricciones y, si todo es
 correcto, guardará el evento.
 
 Para marcar un día como punto de partida, haga clic derecho sobre
-él (solo se permite desde hoy en adelante). El día se coloreará
-en púrpura.
+él. Una vez marcado, solo puede avanzar el inicio hacia adelante
+(días posteriores al ya marcado). El día se coloreará en púrpura.
 
 Para avanzar día por día, use el botón "Día Siguiente". Este
 coloreará el día actual y el siguiente en púrpura. Si el día
