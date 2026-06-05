@@ -33,8 +33,8 @@ Las funcionalidades principales del programa son las siguientes:
 
 - Visualización de un calendario mensual interactivo con navegación
   entre meses y años, donde los días con eventos se resaltan en
-  color verde y al pasar el cursor sobre ellos se muestra un
-  resumen con los eventos programados.
+  color azul (#1e3a5f) y al pasar el cursor sobre ellos se muestra
+  un resumen con los eventos programados.
 - Creación de eventos médicos con selección de tipo de evento,
   intervalo de tiempo, doctor, enfermeras y recursos. La interfaz
   se adapta dinámicamente según el tipo de evento seleccionado,
@@ -44,11 +44,12 @@ Las funcionalidades principales del programa son las siguientes:
   un quirófano requiere dos enfermeras, o que el equipo de rayos X
   solo puede ser operado por el radiólogo certificado.
 - Búsqueda automática de horarios disponibles mediante el algoritmo
-  "Buscar Hueco", que explora los próximos sesenta días en busca
-  del primer intervalo donde todos los recursos necesarios estén
-  libres.
-- Eliminación de eventos con selección múltiple mediante checkboxes
-  y confirmación previa.
+  "Buscar Hueco", que encuentra el primer hueco entre eventos
+  existentes donde todos los recursos necesarios estén libres,
+  comenzando desde las 08:00.
+- Visualización informativa de eventos al presionar "Día Siguiente"
+  sobre un día con eventos, mostrando los detalles sin opción de
+  borrado.
 - Visualización de estadísticas generales, incluyendo total de
   eventos, distribución por tipo y doctores más ocupados.
 - Consulta de la agenda completa de cualquier recurso, ya sea un
@@ -57,6 +58,9 @@ Las funcionalidades principales del programa son las siguientes:
 - Exportación e importación del estado completo de la base de datos
   en formato JSON, permitiendo respaldar y restaurar la información
   o cambiar entre distintos escenarios de configuración.
+- Reseteo completo de la base de datos desde el menú Archivo,
+  eliminando todos los eventos y limpiando el estado visual del
+  calendario.
 - Persistencia de datos mediante SQLite, con migración automática
   del esquema para incorporar nuevas funcionalidades sin perder
   los datos existentes.
@@ -153,14 +157,23 @@ evento.
 La interfaz de usuario se diseñó pensando en la usabilidad. El
 calendario ocupa la mayor parte de la pantalla y proporciona
 retroalimentación visual inmediata: los días con eventos se
-muestran en verde, el día seleccionado en azul oscuro y los
+muestran en azul (#1e3a5f) con texto blanco, el día de inicio
+y los días visitados se marcan en púrpura (#9C27B0), y los
 tooltips ofrecen información detallada al pasar el cursor.
+
+La interacción con el calendario se realiza mediante doble clic
+para crear eventos y clic derecho para establecer el día de
+inicio (restringido a hoy o futuro). El botón "Día Siguiente"
+permite avanzar día por día, coloreando en púrpura tanto el día
+actual como el siguiente, y mostrando los eventos del día si
+existen mediante una ventana informativa.
 
 La ventana de creación de eventos se adapta dinámicamente según
 el tipo de evento seleccionado, mostrando los campos necesarios
 y filtrando los recursos disponibles según el horario escogido.
 El botón "Buscar Hueco" proporciona una asistencia inteligente
-que sugiere automáticamente el mejor horario disponible.
+que sugiere automáticamente el primer horario disponible
+analizando los intervalos entre eventos existentes.
 
 ## 4. Algoritmo de Búsqueda de Huecos
 
@@ -171,29 +184,37 @@ algoritmo resuelve un problema clásico de planificación: encontrar
 el primer intervalo de tiempo donde todos los recursos necesarios
 estén disponibles.
 
-El algoritmo funciona de la siguiente manera:
+A diferencia de un enfoque de exploración por franjas fijas, el
+algoritmo implementado se basa en encontrar **huecos entre eventos
+existentes**, analizando los intervalos reales del día. Funciona
+de la siguiente manera:
 
-1. Recibe como entrada la lista de recursos necesarios, la cantidad
-   de enfermeras requeridas, la duración del evento en minutos y
-   opcionalmente una fecha de inicio.
-2. Comienza a explorar desde la fecha actual o desde la fecha
-   proporcionada, avanzando día por día hasta un máximo de sesenta
-   días en el futuro.
-3. Para cada día, itera sobre los intervalos de treinta minutos
-   dentro del horario hospitalario (08:00 a 20:00).
-4. Para cada intervalo, consulta qué recursos están ocupados en ese
-   momento y verifica que todos los recursos solicitados estén
-   libres y que haya suficientes enfermeras disponibles.
-5. Si encuentra un intervalo que cumple todas las condiciones, lo
+1. Recibe como entrada la lista de recursos obligatorios, la
+   cantidad de enfermeras requeridas, la duración del evento en
+   minutos y el intervalo horario a considerar.
+2. Comienza desde las 08:00 del día indicado y obtiene todos los
+   eventos del día que ocupan alguno de los recursos solicitados,
+   ordenados por hora de inicio.
+3. Itera sobre los eventos del día examinando el espacio entre el
+   fin de un evento y el inicio del siguiente. Para cada intervalo
+   libre, verifica que tenga la duración mínima requerida.
+4. Para cada intervalo candidato, consulta qué recursos están
+   ocupados en ese momento mediante el método auxiliar
+   _buscar_en_intervalo, que evalúa superposición de horarios y
+   disponibilidad de enfermeras.
+5. Si encuentra un intervalo que cumple todas las condiciones
+   (todos los recursos libres y suficientes enfermeras), lo
    devuelve inmediatamente como resultado.
-6. Si agota todos los días sin encontrar un intervalo, devuelve
+6. Si no encuentra hueco en el día actual, avanza al día siguiente
+   y repite el proceso, hasta un máximo de sesenta días.
+7. Si agota todos los días sin encontrar un intervalo, devuelve
    None.
 
-Este algoritmo tiene una complejidad temporal que depende del
-número de días a explorar, la cantidad de intervalos por día y
-el número de eventos existentes en la base de datos. Para el caso
-peor de sesenta días con veinticuatro intervalos de treinta minutos
-cada uno y una base de datos con cientos de eventos, el algoritmo
+Este algoritmo tiene la ventaja de no explorar franjas fijas de
+treinta minutos, sino que analiza los espacios reales entre
+eventos, lo que permite encontrar huecos de cualquier tamaño
+dentro del horario hospitalario. Para el caso peor de sesenta
+días con una base de datos con cientos de eventos, el algoritmo
 se ejecuta en tiempo aceptable para una aplicación interactiva.
 
 ## 5. Restricciones del Dominio
@@ -278,10 +299,44 @@ reciba retroalimentación sobre las reglas de negocio.
 
 El diseño del algoritmo de búsqueda de huecos presentó el desafío
 de equilibrar la exhaustividad con la eficiencia. La solución fue
-limitar la búsqueda a sesenta días en el futuro y utilizar
-intervalos de treinta minutos, lo que proporciona un equilibrio
-adecuado entre encontrar un hueco y no consumir demasiados
-recursos de cómputo.
+limitar la búsqueda a sesenta días en el futuro y analizar los
+huecos entre eventos existentes en lugar de explorar franjas fijas,
+lo que proporciona un equilibrio adecuado entre encontrar un hueco
+y no consumir demasiados recursos de cómputo.
+
+### 6.5 Rediseño del Sistema de Interacción y Color
+
+Originalmente, la interacción con el calendario permitía pintar
+días con clic izquierdo y el día seleccionado se mostraba en azul
+oscuro. Este enfoque fue rediseñado para separar claramente la
+selección interna de la visualización. Se introdujo el clic derecho
+como único mecanismo para marcar visualmente el día de inicio
+(color púrpura), y el botón "Día Siguiente" pasó a pintar los
+días visitados del mismo color púrpura. Los días con eventos
+cambiaron de verde a azul para mantener una jerarquía visual clara:
+púrpura (estado activo) prevalece sobre azul (tiene eventos), que
+a su vez prevalece sobre blanco (vacío). Además, se creó un
+rastreador independiente (dia_sgte_pos) para que la posición de
+"Día Siguiente" no se vea afectada por el doble clic en otros días.
+
+### 6.6 Ventana de Eventos Puramente Informativa
+
+La ventana de visualización de eventos del día pasó de ser una
+herramienta de eliminación con checkboxes y confirmación a una
+ventana exclusivamente informativa con un solo botón "Continuar".
+Esto simplificó el flujo de usuario y eliminó la necesidad de
+callbacks de eliminación y actualización de la vista. El uso de
+wait_window garantiza que la ejecución se pause hasta que el
+usuario cierre la ventana, manteniendo un flujo modal predecible.
+
+### 6.7 Reseteo Completo de la Base de Datos
+
+Se añadió una opción de reseteo en el menú Archivo que elimina
+todos los eventos de la base de datos y limpia el estado visual
+del calendario (día seleccionado, día de inicio, días visitados).
+El principal desafío fue asegurar que todos los estados visuales
+se limpiaran antes de recargar el calendario, para evitar
+referencias huérfanas a días que ya no existen.
 
 ## 7. Guía de Uso
 
@@ -290,24 +345,32 @@ directorio del proyecto y ejecute:
 
 python main.py
 
-Al iniciar, se mostrará el calendario del mes actual. Para crear
-un evento, haga doble clic en el día deseado. Seleccione el tipo
-de evento, el horario y los recursos necesarios. Si no sabe qué
-horario elegir, presione el botón "Buscar Hueco" para obtener una
-sugerencia automática. Una vez completados todos los campos,
-presione "Guardar". El sistema validará automáticamente las
-restricciones y, si todo es correcto, guardará el evento.
+Al iniciar, se mostrará el calendario del mes actual. Los días
+con eventos aparecen en azul. Para crear un evento, haga doble
+clic en el día deseado. Seleccione el tipo de evento, el horario
+y los recursos necesarios. Si no sabe qué horario elegir, presione
+el botón "Buscar Hueco" para obtener una sugerencia automática.
+Una vez completados todos los campos, presione "Guardar". El
+sistema validará automáticamente las restricciones y, si todo es
+correcto, guardará el evento.
 
-Para eliminar eventos, seleccione un día con eventos y presione
-el botón "Día Siguiente". Se abrirá una ventana con la lista de
-eventos del día, donde podrá seleccionar cuáles eliminar.
+Para marcar un día como punto de partida, haga clic derecho sobre
+él (solo se permite desde hoy en adelante). El día se coloreará
+en púrpura.
+
+Para avanzar día por día, use el botón "Día Siguiente". Este
+coloreará el día actual y el siguiente en púrpura. Si el día
+siguiente tiene eventos, se abrirá una ventana informativa
+mostrando los detalles; presione "Continuar" para cerrarla y
+seguir avanzando.
 
 Para consultar la agenda de un recurso, use el menú "Ver" y
 seleccione "Agenda del Recurso". Elija el tipo de recurso y su
 nombre para ver todos los eventos asociados.
 
 Para exportar o importar datos, use las opciones del menú
-"Archivo".
+"Archivo". Para eliminar todos los eventos y empezar de cero,
+seleccione "Resetear Base de Datos" en el mismo menú.
 
 ## 8. Conclusiones
 
