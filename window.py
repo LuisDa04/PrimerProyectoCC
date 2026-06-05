@@ -175,8 +175,10 @@ class VentanaDetalle:
             font=("Arial", 10), width=10,
         ).pack(side="right", padx=5)
 
-        # Poblar combos inicialmente
+        # Poblar combos inicialmente (recursos se filtran al seleccionar evento)
         self._actualizar_disponibilidad()
+        self.combo_recursos.set("Seleccione un evento primero")
+        self.combo_recursos.config(values=[])
 
     def _crear_combo(self, parent, texto, attr_name, label_type):
         """Crea un Label dentro del parent y lo guarda como self.<attr_name>."""
@@ -223,7 +225,10 @@ class VentanaDetalle:
 
         elif evento == "Terapia":
             self.frame_enfermeras.pack_forget()
-            self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
+            self._filtrar_recursos_por_patron(
+                ["Consultorio", "Sala de emergencias"],
+                "No hay recursos disponibles",
+            )
 
         else:
             self._mostrar_frame_enfermeras()
@@ -335,10 +340,15 @@ class VentanaDetalle:
         if req["recursos_patron"]:
             conn = self.db_manager.get_connection()
             cursor = conn.cursor()
+            patrones = req["recursos_patron"]
+            if isinstance(patrones, str):
+                patrones = [patrones]
+            condiciones = " OR ".join("nombre LIKE ?" for _ in patrones)
+            params = [f"%{p}%" for p in patrones]
             cursor.execute(
-                "SELECT nombre FROM configuraciones WHERE tipo = 'recurso' "
-                "AND nombre LIKE ? AND disponible = 1",
-                (f"%{req['recursos_patron']}%",),
+                f"SELECT nombre FROM configuraciones WHERE tipo = 'recurso' "
+                f"AND ({condiciones}) AND disponible = 1",
+                params,
             )
             recursos_necesarios = [row[0] for row in cursor.fetchall()]
             conn.close()

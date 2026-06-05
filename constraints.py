@@ -197,7 +197,7 @@ def recursos_requeridos_por_tipo(tipo_evento):
         "Cirugía programada": {"enfermeras": 2, "recursos_patron": "Quirófano"},
         "Emergencia":         {"enfermeras": 2, "recursos_patron": "Sala de emergencias"},
         "Chequeo rutinario":  {"enfermeras": 1, "recursos_patron": "Consultorio"},
-        "Terapia":            {"enfermeras": 0, "recursos_patron": "Consultorio"},
+        "Terapia":            {"enfermeras": 0, "recursos_patron": ["Consultorio", "Sala de emergencias"]},
         "Examenes Medicos":   {"enfermeras": 1, "recursos_patron": "Consultorio"},
     }
     return mapa.get(tipo_evento, {"enfermeras": 0, "recursos_patron": None})
