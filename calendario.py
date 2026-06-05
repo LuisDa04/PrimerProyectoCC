@@ -39,6 +39,7 @@ class CalendarioBasico:
         self.on_double_click_callback = on_double_click_callback
         self.on_month_change_callback = on_month_change_callback
         self.on_dia_siguiente_con_eventos_callback = None
+        self.on_state_change_callback = None
 
         # Tooltip flotante (global, se reutiliza)
         self.tooltip = tk.Toplevel(self.root)
@@ -306,13 +307,14 @@ class CalendarioBasico:
 
     def seleccionar_dia_inicio(self, mes, año, dia):
         """Marca el día como punto de partida con clic derecho (color púrpura)."""
-        hoy = datetime.now()
-        if datetime(año, mes, dia) < datetime(hoy.year, hoy.month, hoy.day):
-            messagebox.showwarning(
-                "Inicio no válido",
-                "No puede seleccionar un día anterior a hoy."
-            )
-            return
+        if self.dia_inicio:
+            a_ini, m_ini, d_ini = self.dia_inicio
+            if datetime(año, mes, dia) < datetime(a_ini, m_ini, d_ini):
+                messagebox.showwarning(
+                    "Inicio no válido",
+                    "No puede seleccionar un día anterior al inicio ya marcado."
+                )
+                return
         old_inicio = self.dia_inicio
         self.dia_inicio = (año, mes, dia)
         if old_inicio:
@@ -324,6 +326,8 @@ class CalendarioBasico:
         self.label_seleccion.config(
             text=f"Inicio: {dia:02d}/{mes:02d}/{año}"
         )
+        if self.on_state_change_callback:
+            self.on_state_change_callback()
 
     def doble_click_dia(self, mes, año, dia):
         """Callback de doble clic → abre la ventana de creación de evento."""
@@ -399,3 +403,5 @@ class CalendarioBasico:
                     self.on_month_change_callback(n_mes, n_año)
         except ValueError as e:
             messagebox.showerror("Error", f"No se pudo avanzar: {e}")
+        if self.on_state_change_callback:
+            self.on_state_change_callback()

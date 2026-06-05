@@ -111,6 +111,7 @@ def importar_desde_json(ruta, db_manager):
     # Limpiar datos existentes
     cursor.execute("DELETE FROM eventos")
     cursor.execute("DELETE FROM configuraciones")
+    cursor.execute("DELETE FROM estado_calendario")
 
     # Insertar configuraciones
     for doctor in datos.get("configuraciones", {}).get("doctores", []):

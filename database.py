@@ -7,6 +7,7 @@ de conflictos por intervalo de tiempo, y la búsqueda automática
 de huecos en la agenda.
 """
 
+import json
 import sqlite3
 from datetime import datetime, timedelta, date
 
@@ -111,6 +112,14 @@ class DatabaseManager:
                 cursor.execute(
                     "ALTER TABLE eventos ADD COLUMN hora_fin TEXT DEFAULT '09:00'"
                 )
+
+            # Tabla de estado del calendario (persiste entre sesiones)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS estado_calendario (
+                    clave TEXT PRIMARY KEY,
+                    valor TEXT NOT NULL
+                )
+            """)
 
             self._insertar_datos_iniciales(cursor)
             conn.commit()
@@ -265,12 +274,59 @@ class DatabaseManager:
             return cursor.rowcount
 
     def reset_database(self):
-        """Elimina todos los eventos de la base de datos."""
+        """Elimina todos los eventos y el estado del calendario."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM eventos")
+            cursor.execute("DELETE FROM estado_calendario")
             conn.commit()
             return cursor.rowcount
+
+    def guardar_estado_calendario(self, dia_inicio, dia_sgte_pos, dias_visitados):
+        """Persiste el estado visual del calendario en la BD."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM estado_calendario")
+            if dia_inicio:
+                cursor.execute(
+                    "INSERT INTO estado_calendario (clave, valor) VALUES (?, ?)",
+                    ("dia_inicio", f"{dia_inicio[0]}-{dia_inicio[1]:02d}-{dia_inicio[2]:02d}"),
+                )
+            if dia_sgte_pos:
+                cursor.execute(
+                    "INSERT INTO estado_calendario (clave, valor) VALUES (?, ?)",
+                    ("dia_sgte_pos", f"{dia_sgte_pos[0]}-{dia_sgte_pos[1]:02d}-{dia_sgte_pos[2]:02d}"),
+                )
+            visitados = json.dumps(sorted(
+                f"{a}-{m:02d}-{d:02d}" for a, m, d in dias_visitados
+            ))
+            cursor.execute(
+                "INSERT INTO estado_calendario (clave, valor) VALUES (?, ?)",
+                ("dias_visitados", visitados),
+            )
+            conn.commit()
+
+    def cargar_estado_calendario(self):
+        """Recupera el estado visual del calendario desde la BD."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT clave, valor FROM estado_calendario")
+            rows = {row["clave"]: row["valor"] for row in cursor.fetchall()}
+
+        def _parse(s):
+            if not s:
+                return None
+            p = s.split("-")
+            return (int(p[0]), int(p[1]), int(p[2]))
+
+        return {
+            "dia_inicio": _parse(rows.get("dia_inicio")),
+            "dia_sgte_pos": _parse(rows.get("dia_sgte_pos")),
+            "dias_visitados": {
+                tuple(int(x) for x in d.split("-"))
+                for d in json.loads(rows.get("dias_visitados", "[]"))
+            },
+        }
 
     # ── Consultas ───────────────────────────────────────────────────────
 
