@@ -74,7 +74,8 @@ class VentanaAgendaRecurso:
         frame_lista = tk.Frame(self.ventana, padx=15, pady=5)
         frame_lista.pack(fill="both", expand=True)
 
-        _, self.frame_scroll = crear_frame_scrollable(frame_lista)
+        frame_scroll_frame, self.frame_scroll = crear_frame_scrollable(frame_lista)
+        frame_scroll_frame.pack(fill="both", expand=True)
 
         # Botón cerrar
         frame_btn = tk.Frame(self.ventana, pady=10)

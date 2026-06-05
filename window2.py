@@ -51,7 +51,8 @@ class VentanaEliminarEventos:
             font=("Arial", 10),
         ).pack(pady=(0, 15))
 
-        _, frame_scroll = crear_frame_scrollable(frame)
+        scroll_frame, frame_scroll = crear_frame_scrollable(frame)
+        scroll_frame.pack(fill="both", expand=True)
 
         for i, evento in enumerate(self.eventos):
             var = tk.BooleanVar(value=False)

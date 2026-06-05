@@ -9,6 +9,7 @@ para sugerir automáticamente el próximo horario disponible.
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+from datetime import datetime
 from utils import centrar_ventana, crear_frame_scrollable
 from constraints import validar_restricciones
 from database import DURACION_DEFECTO, HORA_APERTURA, HORA_CIERRE
@@ -20,7 +21,7 @@ class VentanaDetalle:
     def __init__(self, parent, año, mes, dia, db_manager):
         self.ventana = tk.Toplevel(parent)
         self.ventana.title(f"Detalles - {dia:02d}/{mes:02d}/{año}")
-        self.ventana.geometry("600x520")
+        self.ventana.geometry("650x600")
         self.ventana.transient(parent)
         self.ventana.grab_set()
 
@@ -39,29 +40,29 @@ class VentanaDetalle:
         frame.pack(fill="both", expand=True, padx=20, pady=15)
 
         tk.Label(
-            frame,
+            self.frame_scroll,
             text=f"Detalles para {self.dia:02d}/{self.mes:02d}/{self.año}",
             font=("Arial", 14, "bold"),
         ).pack(pady=(0, 15))
 
         # ── Tipo de evento ──────────────────────────────────────────
-        self._crear_combo(frame, "Evento:", "combo_evento", 0)
+        self._crear_combo(self.frame_scroll, "Evento:", "label_evento", 0)
 
         eventos = [
             "Consulta general", "Cirugía programada", "Emergencia",
             "Chequeo rutinario", "Terapia", "Examenes Medicos",
         ]
         self.combo_evento = ttk.Combobox(
-            frame, values=eventos, state="readonly", width=40, font=("Arial", 10)
+            self.frame_scroll, values=eventos, state="readonly", width=40, font=("Arial", 10)
         )
         self.combo_evento.set("Seleccione un evento")
         self.combo_evento.pack(fill="x", pady=(0, 10))
         self.combo_evento.bind("<<ComboboxSelected>>", self._cambiar_evento)
 
         # ── Horario ─────────────────────────────────────────────────
-        self._crear_combo(frame, "Horario:", None, 0)
+        self._crear_combo(self.frame_scroll, "Horario:", None, 0)
 
-        frame_horario = tk.Frame(frame)
+        frame_horario = tk.Frame(self.frame_scroll)
         frame_horario.pack(fill="x", pady=(0, 10))
 
         horas = [f"{h:02d}" for h in range(HORA_APERTURA, HORA_CIERRE)]
@@ -99,14 +100,14 @@ class VentanaDetalle:
         self.combo_min_fin.set("00")
         self.combo_min_fin.pack(side="left")
 
-        # Vincular cambios de horario a actualización de disponibilidad
+        # Vincular cambios de horario a actualización + filtrado
         for c in (self.combo_hora_ini, self.combo_min_ini,
                   self.combo_hora_fin, self.combo_min_fin):
-            c.bind("<<ComboboxSelected>>", self._actualizar_disponibilidad)
+            c.bind("<<ComboboxSelected>>", self._cambiar_evento)
 
         # ── Botón Buscar Hueco ──────────────────────────────────────
         self.btn_buscar_hueco = tk.Button(
-            frame,
+            self.frame_scroll,
             text="🔍 Buscar Hueco Disponible",
             command=self._buscar_hueco,
             bg="#FF9800", fg="white",
@@ -115,14 +116,14 @@ class VentanaDetalle:
         self.btn_buscar_hueco.pack(pady=(0, 12))
 
         # ── Doctor ──────────────────────────────────────────────────
-        self._crear_combo(frame, "Doctor:", "combo_doctor", 1)
+        self._crear_combo(self.frame_scroll, "Doctor:", "label_doctor", 1)
         self.combo_doctor = ttk.Combobox(
-            frame, state="readonly", width=40, font=("Arial", 10)
+            self.frame_scroll, state="readonly", width=40, font=("Arial", 10)
         )
         self.combo_doctor.pack(fill="x", pady=(0, 10))
 
         # ── Enfermera(s) ────────────────────────────────────────────
-        self.frame_enfermeras = tk.Frame(frame)
+        self.frame_enfermeras = tk.Frame(self.frame_scroll)
         self.frame_enfermeras.pack(fill="x", pady=(0, 10))
 
         self._crear_combo(self.frame_enfermeras, "Enfermera:", "label_enfermeras", 1)
@@ -141,13 +142,13 @@ class VentanaDetalle:
         )
 
         # ── Recursos ────────────────────────────────────────────────
-        self._crear_combo(frame, "Recursos:", "combo_recursos", 1)
+        self._crear_combo(self.frame_scroll, "Recursos:", "label_recursos", 1)
         self.combo_recursos = ttk.Combobox(
-            frame, state="readonly", width=40, font=("Arial", 10)
+            self.frame_scroll, state="readonly", width=40, font=("Arial", 10)
         )
         self.combo_recursos.pack(fill="x", pady=(0, 10))
 
-        self.frame_segundo_recurso = tk.Frame(frame)
+        self.frame_segundo_recurso = tk.Frame(self.frame_scroll)
         self.label_segundo_recurso = tk.Label(
             self.frame_segundo_recurso, text="Segundo recurso:",
             font=("Arial", 10, "bold"),
@@ -157,7 +158,7 @@ class VentanaDetalle:
         )
 
         # ── Botones ─────────────────────────────────────────────────
-        frame_botones = tk.Frame(frame)
+        frame_botones = tk.Frame(self.frame_scroll)
         frame_botones.pack(fill="x", pady=(15, 0))
 
         tk.Button(
@@ -177,16 +178,12 @@ class VentanaDetalle:
         # Poblar combos inicialmente
         self._actualizar_disponibilidad()
 
-    @staticmethod
-    def _crear_combo(parent, texto, attr_name, label_type):
-        """Crea un Label dentro del parent."""
+    def _crear_combo(self, parent, texto, attr_name, label_type):
+        """Crea un Label dentro del parent y lo guarda como self.<attr_name>."""
+        lbl = tk.Label(parent, text=texto, font=("Arial", 10, "bold"))
+        lbl.pack(anchor="w", pady=(0, 3))
         if attr_name is not None:
-            lbl = tk.Label(parent, text=texto, font=("Arial", 10, "bold"))
-            lbl.pack(anchor="w", pady=(0, 3))
-        else:
-            tk.Label(parent, text=texto, font=("Arial", 10, "bold")).pack(
-                anchor="w", pady=(0, 3)
-            )
+            setattr(self, attr_name, lbl)
 
     # ── Lógica de tipo de evento ───────────────────────────────────────
 
@@ -199,11 +196,13 @@ class VentanaDetalle:
         self._actualizar_disponibilidad()
 
         if evento == "Cirugía programada":
+            self._mostrar_frame_enfermeras()
             self.label_enfermeras.config(text="Primera enfermera:")
             self._mostrar_segunda_enfermera()
             self._filtrar_recursos_por_patron("Quirófano", "No hay quirófanos disponibles")
 
         elif evento == "Emergencia":
+            self._mostrar_frame_enfermeras()
             self.label_enfermeras.config(text="Primera enfermera:")
             self._mostrar_segunda_enfermera()
             self._mostrar_segundo_recurso(
@@ -215,6 +214,7 @@ class VentanaDetalle:
             )
 
         elif evento == "Examenes Medicos":
+            self._mostrar_frame_enfermeras()
             self.label_enfermeras.config(text="Enfermera:")
             self._mostrar_segundo_recurso(
                 "Equipo", "No hay equipos disponibles", "equipo"
@@ -222,14 +222,20 @@ class VentanaDetalle:
             self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
 
         elif evento == "Terapia":
-            self.label_enfermeras.config(text="Enfermera:")
-            self.combo_enfermera.set("No requerida")
-            self.combo_enfermera.config(state="disabled", values=[])
+            self.frame_enfermeras.pack_forget()
             self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
 
         else:
+            self._mostrar_frame_enfermeras()
             self.label_enfermeras.config(text="Enfermera:")
             self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
+
+    def _mostrar_frame_enfermeras(self):
+        """Asegura que el frame de enfermeras esté visible en el orden correcto."""
+        if not self.frame_enfermeras.winfo_ismapped():
+            self.frame_enfermeras.pack(
+                fill="x", pady=(0, 10), before=self.label_recursos
+            )
 
     def _actualizar_disponibilidad(self, event=None):
         """Refresca las listas de doctores, enfermeras y recursos
@@ -258,9 +264,6 @@ class VentanaDetalle:
         self._poblar_combo(
             self.combo_segundo_recurso, recursos, "Seleccione segundo recurso"
         )
-
-        # Re-aplicar filtros del tipo de evento
-        self._cambiar_evento()
 
     @staticmethod
     def _poblar_combo(combo, valores, placeholder):
@@ -316,7 +319,8 @@ class VentanaDetalle:
     # ── Buscar Hueco ────────────────────────────────────────────────────
 
     def _buscar_hueco(self):
-        """Busca el próximo horario disponible y lo sugiere al usuario."""
+        """Busca el próximo horario donde se pueda programar este evento
+        analizando los huecos entre eventos ya existentes."""
         evento = self.combo_evento.get()
         if evento == "Seleccione un evento":
             messagebox.showwarning(
@@ -341,10 +345,12 @@ class VentanaDetalle:
         else:
             recursos_necesarios = []
 
+        desde = datetime(self.año, self.mes, self.dia, 8, 0)
         resultado = self.db_manager.buscar_hueco_disponible(
             recursos_necesarios=recursos_necesarios,
             enfermeras_necesarias=req["enfermeras"],
             duracion_minutos=DURACION_DEFECTO,
+            desde_fecha=desde,
         )
 
         if resultado is None:
