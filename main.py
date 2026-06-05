@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 from calendario import CalendarioBasico
 from window import VentanaDetalle
-from window2 import VentanaEliminarEventos
+from window2 import VentanaInfoEventos
 from resource_view import VentanaAgendaRecurso
 from database import DatabaseManager
 from json_handler import exportar_a_json, importar_desde_json
@@ -81,6 +81,10 @@ class AplicacionPrincipal:
             label="Ver Estadísticas", command=self._mostrar_estadisticas
         )
         menu_archivo.add_separator()
+        menu_archivo.add_command(
+            label="Resetear Base de Datos", command=self._resetear_bd
+        )
+        menu_archivo.add_separator()
         menu_archivo.add_command(label="Salir", command=self.root.quit)
 
         menu_ver = tk.Menu(menubar, tearoff=0)
@@ -141,6 +145,26 @@ class AplicacionPrincipal:
                 msg += f"  • {doc}: {cant} eventos\n"
         messagebox.showinfo("Estadísticas", msg)
 
+    def _resetear_bd(self):
+        """Resetea la base de datos eliminando todos los eventos."""
+        if not messagebox.askyesno(
+            "Resetear Base de Datos",
+            "¿Está seguro de eliminar TODOS los eventos?\n\n"
+            "Esta acción no se puede deshacer."
+        ):
+            return
+        self.calendario.dia_seleccionado = None
+        self.calendario.dia_inicio = None
+        self.calendario.dia_sgte_pos = None
+        self.calendario.dias_visitados.clear()
+        cant = self.db_manager.reset_database()
+        hoy = datetime.now()
+        self._cargar_eventos_mes(hoy.month, hoy.year)
+        messagebox.showinfo(
+            "Base de Datos",
+            f"Se eliminaron {cant} evento(s).\nLa base de datos está limpia."
+        )
+
     # ── Callbacks del calendario ───────────────────────────────────────
 
     def _on_doble_click_dia(self, año, mes, dia):
@@ -151,36 +175,9 @@ class AplicacionPrincipal:
             self._guardar_evento(año, mes, dia, ventana.evento_guardado)
 
     def _on_dia_siguiente_con_eventos(self, año, mes, dia, eventos):
-        """Abre la ventana de eliminación si hay eventos en el día."""
-        VentanaEliminarEventos(
-            self.root,
-            año, mes, dia, eventos,
-            self.db_manager,
-            self._eliminar_eventos_callback,
-        )
-
-    def _eliminar_eventos_callback(self, año, mes, dia, ids_eventos):
-        """Callback tras eliminar eventos: borra de BD y actualiza vista."""
-        if not ids_eventos:
-            return
-        self.db_manager.eliminar_eventos_por_ids(ids_eventos)
-        key = (año, mes, dia)
-        if key in self.calendario.eventos_dias:
-            self.calendario.eventos_dias[key] = [
-                e for e in self.calendario.eventos_dias[key]
-                if e.get("id") not in ids_eventos
-            ]
-            if not self.calendario.eventos_dias[key]:
-                del self.calendario.eventos_dias[key]
-            if (
-                self.calendario.mes_actual == mes
-                and self.calendario.año_actual == año
-            ):
-                self.calendario.actualizar_color_dia(año, mes, dia)
-        messagebox.showinfo(
-            "Eventos Eliminados",
-            f"Se eliminaron {len(ids_eventos)} evento(s).",
-        )
+        """Muestra ventana informativa con los eventos del día."""
+        ventana = VentanaInfoEventos(self.root, año, mes, dia, eventos)
+        self.root.wait_window(ventana.ventana)
 
     def _guardar_evento(self, año, mes, dia, datos_evento):
         """Guarda un evento en la BD y lo añade al calendario."""
