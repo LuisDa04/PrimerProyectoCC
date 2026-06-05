@@ -29,17 +29,24 @@ def crear_frame_scrollable(parent):
     """
     Retorna (frame_principal, frame_scrollable) donde el segundo
     es un área con scrollbar vertical dentro del primero.
+    El contenido se expande para llenar el ancho disponible.
     """
     frame = tk.Frame(parent)
-    canvas = tk.Canvas(frame)
+    canvas = tk.Canvas(frame, highlightthickness=0)
     scroll = tk.Scrollbar(frame, orient="vertical", command=canvas.yview)
     scrollable = tk.Frame(canvas)
 
-    scrollable.bind(
-        "<Configure>",
-        lambda _: canvas.configure(scrollregion=canvas.bbox("all")),
-    )
-    canvas.create_window((0, 0), window=scrollable, anchor="nw")
+    inner_id = canvas.create_window((0, 0), window=scrollable, anchor="nw")
+
+    def _configurar_scrollregion(_=None):
+        canvas.configure(scrollregion=canvas.bbox("all"))
+
+    def _redimensionar_contenido(event):
+        canvas.itemconfig(inner_id, width=event.width)
+
+    scrollable.bind("<Configure>", _configurar_scrollregion)
+    canvas.bind("<Configure>", _redimensionar_contenido)
+
     canvas.configure(yscrollcommand=scroll.set)
     canvas.pack(side="left", fill="both", expand=True)
     scroll.pack(side="right", fill="y")

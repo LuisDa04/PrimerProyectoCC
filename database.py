@@ -163,6 +163,9 @@ class DatabaseManager:
         que espera el resto de la aplicación."""
         evento = {
             "id": row["id"],
+            "año": row["año"],
+            "mes": row["mes"],
+            "dia": row["dia"],
             "evento": row["tipo_evento"],
             "doctor": row["doctor"],
             "notas": row["notas"],
@@ -437,22 +440,34 @@ class DatabaseManager:
         Retorna todos los eventos (ordenados por fecha y hora) en los que
         participa un recurso específico (doctor, enfermera o recurso).
 
-        Útil para la vista 'Agenda del Recurso'.
+        Para enfermera busca en las columnas enfermera y enfermera2.
+        Para recurso busca en las columnas recurso1 y recurso2.
         """
-        columnas_recurso = {
-            "doctor": "doctor",
-            "enfermera": "enfermera",
-            "recurso": "recurso1",
-        }
-        col = columnas_recurso.get(tipo_recurso, "recurso1")
-        query = f"""
-            SELECT * FROM eventos
-            WHERE {col} = ?
-            ORDER BY año, mes, dia, hora_inicio
-        """
+        if tipo_recurso == "enfermera":
+            query = """
+                SELECT * FROM eventos
+                WHERE enfermera = ? OR enfermera2 = ?
+                ORDER BY año, mes, dia, hora_inicio
+            """
+            params = (nombre_recurso, nombre_recurso)
+        elif tipo_recurso == "recurso":
+            query = """
+                SELECT * FROM eventos
+                WHERE recurso1 = ? OR recurso2 = ?
+                ORDER BY año, mes, dia, hora_inicio
+            """
+            params = (nombre_recurso, nombre_recurso)
+        else:
+            query = """
+                SELECT * FROM eventos
+                WHERE doctor = ?
+                ORDER BY año, mes, dia, hora_inicio
+            """
+            params = (nombre_recurso,)
+
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(query, (nombre_recurso,))
+            cursor.execute(query, params)
             return [self._row_a_evento_dict(row) for row in cursor.fetchall()]
 
     def listar_todos_recursos(self):
@@ -480,14 +495,14 @@ class DatabaseManager:
         desde_fecha=None,
     ):
         """
-        Encuentra el próximo intervalo de tiempo donde todos los
-        *recursos_necesarios* (lista de strings) estén disponibles
-        y donde haya al menos *enfermeras_necesarias* libres.
+        Encuentra el próximo intervalo de tiempo **entre los eventos
+        ya existentes** donde todos los *recursos_necesarios* estén
+        disponibles y haya al menos *enfermeras_necesarias* libres.
 
-        El algoritmo explora desde *desde_fecha* (hoy si es None) hacia
-        adelante, día por día, slot de 30 min por slot, dentro del
-        horario hospitalario (08:00 - 20:00).  Busca hasta 60 días
-        en el futuro.
+        El algoritmo analiza día por día los huecos que dejan los
+        eventos ya programados (desde HORA_APERTURA hasta HORA_CIERRE),
+        comenzando en *desde_fecha* (hoy si es None).  Busca hasta
+        60 días en el futuro.
 
         Retorna:
             (año, mes, dia, hora_inicio, hora_fin) o None si no encuentra.
@@ -501,30 +516,77 @@ class DatabaseManager:
             mes_num = fecha.month
             año_num = fecha.year
 
-            minutos_actual = HORA_APERTURA * 60
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                eventos = cursor.execute(
+                    """
+                    SELECT hora_inicio, hora_fin FROM eventos
+                    WHERE año = ? AND mes = ? AND dia = ?
+                    ORDER BY hora_inicio
+                    """,
+                    (año_num, mes_num, dia_num),
+                ).fetchall()
+
+            ocupados = []
+            for ev in eventos:
+                ini = hora_a_minutos(ev["hora_inicio"])
+                fin = hora_a_minutos(ev["hora_fin"])
+                ocupados.append((ini, fin))
+
+            apertura = HORA_APERTURA * 60
             cierre = HORA_CIERRE * 60
 
-            while minutos_actual + duracion_minutos <= cierre:
-                h_ini = minutos_a_hora(minutos_actual)
-                h_fin = minutos_a_hora(minutos_actual + duracion_minutos)
+            prev_end = apertura
 
-                (
-                    docs_ocup,
-                    enf_ocup,
-                    rec_ocup,
-                ) = self._recursos_ocupados_en_horario(
-                    año_num, mes_num, dia_num, h_ini, h_fin
+            for ev_ini, ev_fin in ocupados:
+                resultado = self._buscar_en_intervalo(
+                    año_num, mes_num, dia_num,
+                    prev_end, ev_ini,
+                    recursos_necesarios, enfermeras_necesarias,
+                    duracion_minutos,
                 )
+                if resultado:
+                    return resultado
+                prev_end = max(prev_end, ev_fin)
 
-                recursos_libres = all(r not in rec_ocup for r in recursos_necesarios)
-                enf_libres = (
-                    len(enf_ocup) + enfermeras_necesarias <= 8
-                )
+            resultado = self._buscar_en_intervalo(
+                año_num, mes_num, dia_num,
+                prev_end, cierre,
+                recursos_necesarios, enfermeras_necesarias,
+                duracion_minutos,
+            )
+            if resultado:
+                return resultado
 
-                if recursos_libres and enf_libres:
-                    return (año_num, mes_num, dia_num, h_ini, h_fin)
+        return None
 
-                minutos_actual += SLOT_MINUTOS
+    def _buscar_en_intervalo(
+        self, año, mes, dia,
+        inicio_minutos, fin_minutos,
+        recursos_necesarios, enfermeras_necesarias,
+        duracion_minutos,
+    ):
+        """
+        Escanea el intervalo [inicio_minutos, fin_minutos) en saltos de
+        SLOT_MINUTOS y retorna el primer (año, mes, dia, h_ini, h_fin)
+        donde quepa el evento y los recursos estén disponibles, o None.
+        """
+        minutos_actual = inicio_minutos
+        while minutos_actual + duracion_minutos <= fin_minutos:
+            h_ini = minutos_a_hora(minutos_actual)
+            h_fin = minutos_a_hora(minutos_actual + duracion_minutos)
+
+            docs_ocup, enf_ocup, rec_ocup = self._recursos_ocupados_en_horario(
+                año, mes, dia, h_ini, h_fin
+            )
+
+            recursos_libres = all(r not in rec_ocup for r in recursos_necesarios)
+            enf_libres = len(enf_ocup) + enfermeras_necesarias <= 8
+
+            if recursos_libres and enf_libres:
+                return (año, mes, dia, h_ini, h_fin)
+
+            minutos_actual += SLOT_MINUTOS
 
         return None
 
