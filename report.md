@@ -259,86 +259,7 @@ Estas restricciones se validan automáticamente antes de guardar
 cada evento y, si alguna se viola, el sistema muestra un mensaje
 de error claro que explica la regla incumplida.
 
-## 6. Dificultades Encontradas y Soluciones
-
-Durante el desarrollo del proyecto surgieron diversas dificultades
-que requirieron análisis y soluciones creativas.
-
-### 6.1 Migración de la Base de Datos
-
-Una de las primeras dificultades fue añadir las columnas de tiempo
-a la base de datos existente sin perder los datos almacenados.
-La solución fue implementar un mecanismo de migración que verifica
-la existencia de las columnas mediante PRAGMA table_info y las
-añade con ALTER TABLE si es necesario. Esto permite que el programa
-funcione tanto con bases de datos nuevas como con bases creadas
-por versiones anteriores.
-
-### 6.2 Detección de Conflictos por Intervalo
-
-Originalmente, el sistema solo verificaba la disponibilidad de
-recursos por día completo. Migrar a un sistema de verificación por
-intervalo de tiempo requirió rediseñar las consultas SQL y añadir
-la lógica de superposición de intervalos. La solución fue crear
-una función independiente para la detección de superposición y
-modificar el método obtener_recursos_disponibles para aceptar
-parámetros de hora y realizar el filtrado temporal directamente
-en la aplicación.
-
-### 6.3 Integración de Restricciones en la Interfaz
-
-Incorporar la validación de restricciones en el flujo de creación
-de eventos requirió coordinar la interfaz de usuario con el motor
-de validación. La solución fue validar las restricciones en el
-momento de guardar, justo después de la validación de campos
-obligatorios pero antes de escribir en la base de datos. Esto
-permite que el usuario complete todos los campos primero y luego
-reciba retroalimentación sobre las reglas de negocio.
-
-### 6.4 Diseño del Algoritmo de Búsqueda de Huecos
-
-El diseño del algoritmo de búsqueda de huecos presentó el desafío
-de equilibrar la exhaustividad con la eficiencia. La solución fue
-limitar la búsqueda a sesenta días en el futuro y analizar los
-huecos entre eventos existentes en lugar de explorar franjas fijas,
-lo que proporciona un equilibrio adecuado entre encontrar un hueco
-y no consumir demasiados recursos de cómputo.
-
-### 6.5 Rediseño del Sistema de Interacción y Color
-
-Originalmente, la interacción con el calendario permitía pintar
-días con clic izquierdo y el día seleccionado se mostraba en azul
-oscuro. Este enfoque fue rediseñado para separar claramente la
-selección interna de la visualización. Se introdujo el clic derecho
-como único mecanismo para marcar visualmente el día de inicio
-(color púrpura), y el botón "Día Siguiente" pasó a pintar los
-días visitados del mismo color púrpura. Los días con eventos
-cambiaron de verde a azul para mantener una jerarquía visual clara:
-púrpura (estado activo) prevalece sobre azul (tiene eventos), que
-a su vez prevalece sobre blanco (vacío). Además, se creó un
-rastreador independiente (dia_sgte_pos) para que la posición de
-"Día Siguiente" no se vea afectada por el doble clic en otros días.
-
-### 6.6 Ventana de Eventos Puramente Informativa
-
-La ventana de visualización de eventos del día pasó de ser una
-herramienta de eliminación con checkboxes y confirmación a una
-ventana exclusivamente informativa con un solo botón "Continuar".
-Esto simplificó el flujo de usuario y eliminó la necesidad de
-callbacks de eliminación y actualización de la vista. El uso de
-wait_window garantiza que la ejecución se pause hasta que el
-usuario cierre la ventana, manteniendo un flujo modal predecible.
-
-### 6.7 Reseteo Completo de la Base de Datos
-
-Se añadió una opción de reseteo en el menú Archivo que elimina
-todos los eventos de la base de datos y limpia el estado visual
-del calendario (día seleccionado, día de inicio, días visitados).
-El principal desafío fue asegurar que todos los estados visuales
-se limpiaran antes de recargar el calendario, para evitar
-referencias huérfanas a días que ya no existen.
-
-## 7. Guía de Uso
+## 6. Guía de Uso
 
 Para ejecutar el programa, simplemente abra una terminal en el
 directorio del proyecto y ejecute:
@@ -372,7 +293,7 @@ Para exportar o importar datos, use las opciones del menú
 "Archivo". Para eliminar todos los eventos y empezar de cero,
 seleccione "Resetear Base de Datos" en el mismo menú.
 
-## 8. Conclusiones
+## 7. Conclusiones
 
 El desarrollo de este proyecto permitió aplicar y consolidar
 conceptos fundamentales de programación, incluyendo el manejo
@@ -394,9 +315,10 @@ implementación exitosa demuestra la capacidad del sistema para
 resolver problemas reales de planificación y asignación de
 recursos.
 
-## 9. Referencias
+## 8. Referencias
 
 - Documentación oficial de Python: https://docs.python.org/3/
 - Documentación de Tkinter: https://docs.python.org/3/library/tkinter.html
 - Documentación de SQLite: https://docs.python.org/3/library/sqlite3.html
 - Guía de entrega del proyecto: https://github.com/matcom/programming
+
