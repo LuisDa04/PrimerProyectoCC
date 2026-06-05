@@ -36,6 +36,8 @@ class AplicacionPrincipal:
         self.calendario.on_dia_siguiente_con_eventos_callback = (
             self._on_dia_siguiente_con_eventos
         )
+        self.calendario.on_state_change_callback = self._guardar_estado_calendario
+        self._cargar_estado_calendario()
 
         self._crear_menu()
         self.root.mainloop()
@@ -162,8 +164,34 @@ class AplicacionPrincipal:
         self._cargar_eventos_mes(hoy.month, hoy.year)
         messagebox.showinfo(
             "Base de Datos",
-            f"Se eliminaron {cant} evento(s).\nLa base de datos está limpia."
+            "Base de datos reseteada.\nTodos los eventos y el estado del calendario se eliminaron."
         )
+
+    def _guardar_estado_calendario(self):
+        """Persiste el estado visual actual del calendario."""
+        self.db_manager.guardar_estado_calendario(
+            self.calendario.dia_inicio,
+            self.calendario.dia_sgte_pos,
+            self.calendario.dias_visitados,
+        )
+
+    def _cargar_estado_calendario(self):
+        """Restaura el estado visual del calendario desde la BD."""
+        estado = self.db_manager.cargar_estado_calendario()
+        self.calendario.dia_inicio = estado.get("dia_inicio")
+        self.calendario.dia_sgte_pos = estado.get("dia_sgte_pos")
+        self.calendario.dias_visitados = estado.get("dias_visitados", set())
+        if self.calendario.dia_inicio:
+            a, m, d = self.calendario.dia_inicio
+            self.calendario.actualizar_color_dia(a, m, d)
+            self.calendario.label_seleccion.config(
+                text=f"Inicio: {d:02d}/{m:02d}/{a}"
+            )
+        if self.calendario.dia_sgte_pos:
+            a, m, d = self.calendario.dia_sgte_pos
+            self.calendario.labels_dias.get((m, a, d))
+        for a, m, d in self.calendario.dias_visitados:
+            self.calendario.actualizar_color_dia(a, m, d)
 
     # ── Callbacks del calendario ───────────────────────────────────────
 
