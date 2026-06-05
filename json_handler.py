@@ -2,8 +2,7 @@
 Módulo de persistencia JSON.
 
 Permite exportar e importar el estado completo de la aplicación
-(eventos + recursos configurados) desde/hacia un archivo JSON,
-tal como lo solicita el enunciado del proyecto.
+(eventos + recursos configurados) desde/hacia un archivo JSON.
 
 Funciones principales:
     - exportar_a_json(ruta, db_manager)
