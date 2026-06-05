@@ -264,6 +264,14 @@ class DatabaseManager:
             conn.commit()
             return cursor.rowcount
 
+    def reset_database(self):
+        """Elimina todos los eventos de la base de datos."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM eventos")
+            conn.commit()
+            return cursor.rowcount
+
     # ── Consultas ───────────────────────────────────────────────────────
 
     def obtener_eventos_dia(self, año, mes, dia):
