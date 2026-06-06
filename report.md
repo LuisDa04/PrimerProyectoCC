@@ -167,9 +167,8 @@ tooltips ofrecen información detallada al pasar el cursor.
 
 La interacción con el calendario se realiza mediante doble clic
 para crear eventos y clic derecho para establecer el día de
-inicio. Si el día seleccionado es anterior al inicio ya marcado,
-se eliminan automáticamente los días visitados posteriores y sus
-eventos asociados de la base de datos. El botón "Día Siguiente"
+inicio. El día de inicio solo se puede marcar una vez; una vez
+fijado no se puede cambiar. El botón "Día Siguiente"
 permite avanzar día por día, coloreando en púrpura tanto el día
 actual como el siguiente, y mostrando los eventos del día si
 existen mediante una ventana informativa.
@@ -287,9 +286,8 @@ sistema validará automáticamente las restricciones y, si todo es
 correcto, guardará el evento.
 
 Para marcar un día como punto de partida, haga clic derecho sobre
-él. Si selecciona un día anterior al inicio ya marcado, los días
-visitados posteriores y sus eventos se eliminarán automáticamente.
-El día se coloreará en púrpura.
+él. El día de inicio solo se puede marcar una vez; una vez fijado
+no se puede cambiar. El día se coloreará en púrpura.
 
 Para avanzar día por día, use el botón "Día Siguiente". Este
 coloreará el día actual y el siguiente en púrpura. Si el día
