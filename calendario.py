@@ -306,22 +306,15 @@ class CalendarioBasico:
         )
 
     def seleccionar_dia_inicio(self, mes, año, dia):
-        """Marca el día como punto de partida con clic derecho (color púrpura)."""
+        """Marca el día como punto de partida con clic derecho (color púrpura).
+        Solo se puede marcar una vez; una vez fijado no se puede cambiar."""
         if self.dia_inicio:
-            a_ini, m_ini, d_ini = self.dia_inicio
-            if datetime(año, mes, dia) < datetime(a_ini, m_ini, d_ini):
-                messagebox.showwarning(
-                    "Inicio no válido",
-                    "No puede seleccionar un día anterior al inicio ya marcado."
-                )
-                return
-        old_inicio = self.dia_inicio
+            messagebox.showwarning(
+                "Inicio ya fijado",
+                "El día de inicio ya está marcado. No se puede cambiar."
+            )
+            return
         self.dia_inicio = (año, mes, dia)
-        if old_inicio:
-            a_prev, m_prev, d_prev = old_inicio
-            lbl = self.labels_dias.get((m_prev, a_prev, d_prev))
-            if lbl:
-                self.actualizar_color_dia(a_prev, m_prev, d_prev)
         self.actualizar_color_dia(año, mes, dia)
         self.label_seleccion.config(
             text=f"Inicio: {dia:02d}/{mes:02d}/{año}"
