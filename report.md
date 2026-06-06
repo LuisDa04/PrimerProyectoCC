@@ -167,15 +167,18 @@ tooltips ofrecen información detallada al pasar el cursor.
 
 La interacción con el calendario se realiza mediante doble clic
 para crear eventos y clic derecho para establecer el día de
-inicio (solo se permite avanzar hacia adelante, no antes del
-día ya marcado). El botón "Día Siguiente"
+inicio. Si el día seleccionado es anterior al inicio ya marcado,
+se eliminan automáticamente los días visitados posteriores y sus
+eventos asociados de la base de datos. El botón "Día Siguiente"
 permite avanzar día por día, coloreando en púrpura tanto el día
 actual como el siguiente, y mostrando los eventos del día si
 existen mediante una ventana informativa.
 
 La ventana de creación de eventos se adapta dinámicamente según
 el tipo de evento seleccionado, mostrando los campos necesarios
-y filtrando los recursos disponibles según el horario escogido.
+y filtrando los recursos disponibles según el horario y el tipo
+de evento escogido. Inicialmente el combo de recursos aparece
+vacío hasta que se selecciona un tipo de evento.
 El botón "Buscar Hueco" proporciona una asistencia inteligente
 que sugiere automáticamente el primer horario disponible
 analizando los intervalos entre eventos existentes, con una
@@ -284,8 +287,9 @@ sistema validará automáticamente las restricciones y, si todo es
 correcto, guardará el evento.
 
 Para marcar un día como punto de partida, haga clic derecho sobre
-él. Una vez marcado, solo puede avanzar el inicio hacia adelante
-(días posteriores al ya marcado). El día se coloreará en púrpura.
+él. Si selecciona un día anterior al inicio ya marcado, los días
+visitados posteriores y sus eventos se eliminarán automáticamente.
+El día se coloreará en púrpura.
 
 Para avanzar día por día, use el botón "Día Siguiente". Este
 coloreará el día actual y el siguiente en púrpura. Si el día
