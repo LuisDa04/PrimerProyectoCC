@@ -390,7 +390,7 @@ class VentanaDetalle:
                 f"Horario sugerido: {h_ini} - {h_fin}",
             )
 
-        self._actualizar_disponibilidad()
+        self._cambiar_evento()
 
     # ── Validación y guardado ───────────────────────────────────────────
 
