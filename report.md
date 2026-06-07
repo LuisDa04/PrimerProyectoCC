@@ -161,17 +161,22 @@ evento.
 La interfaz de usuario se diseñó pensando en la usabilidad. El
 calendario ocupa la mayor parte de la pantalla y proporciona
 retroalimentación visual inmediata: los días con eventos se
-muestran en azul (#1e3a5f) con texto blanco, el día de inicio
-y los días visitados se marcan en púrpura (#9C27B0), y los
-tooltips ofrecen información detallada al pasar el cursor.
+muestran en azul (#1e3a5f) con texto blanco, los días visitados
+se marcan en morado claro (#CE93D8), y los tooltips ofrecen
+información detallada al pasar el cursor. La posición actual
+(día en el que se está trabajando) se indica con un borde
+verde (#00b894), que se superpone al color de fondo del día.
 
 La interacción con el calendario se realiza mediante doble clic
 para crear eventos y clic derecho para establecer el día de
 inicio. El día de inicio solo se puede marcar una vez; una vez
-fijado no se puede cambiar. El botón "Día Siguiente"
-permite avanzar día por día, coloreando en púrpura tanto el día
-actual como el siguiente, y mostrando los eventos del día si
-existen mediante una ventana informativa.
+fijado no se puede cambiar, ni siquiera después de comenzar la
+navegación. Al marcarlo, se convierte automáticamente en la
+posición actual y se le asigna el borde verde. El botón "Día
+Siguiente" permite avanzar día por día: el día actual se
+colorea en morado claro como visitado, el borde verde se
+traslada al día siguiente, y si el día actual tiene eventos
+se muestra una ventana informativa.
 
 La ventana de creación de eventos se adapta dinámicamente según
 el tipo de evento seleccionado, mostrando los campos necesarios
@@ -287,13 +292,17 @@ correcto, guardará el evento.
 
 Para marcar un día como punto de partida, haga clic derecho sobre
 él. El día de inicio solo se puede marcar una vez; una vez fijado
-no se puede cambiar. El día se coloreará en púrpura.
+no se puede cambiar. El día se marcará con un borde verde
+indicando que es la posición actual. Si el día tiene eventos, el
+fondo azul se conserva y el borde verde se superpone.
 
-Para avanzar día por día, use el botón "Día Siguiente". Este
-coloreará el día actual y el siguiente en púrpura. Si el día
-siguiente tiene eventos, se abrirá una ventana informativa
-mostrando los detalles; presione "Continuar" para cerrarla y
-seguir avanzando.
+Para avanzar día por día, use el botón "Día Siguiente". El día
+actual se coloreará en morado claro como visitado y el borde
+verde se moverá al día siguiente. Si el día actual tiene eventos,
+se abrirá una ventana informativa mostrando los detalles;
+presione "Continuar" para cerrarla y seguir avanzando. El día de
+inicio permanece marcado durante toda la navegación, evitando que
+se pueda marcar otro por error.
 
 Para consultar la agenda de un recurso, use el menú "Ver" y
 seleccione "Agenda del Recurso". Elija el tipo de recurso y su
