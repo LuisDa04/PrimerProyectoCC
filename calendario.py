@@ -352,11 +352,8 @@ class CalendarioBasico:
             messagebox.showinfo("Información", "Seleccione un día primero")
             return
 
-        if self.dia_inicio and (
-            not self.dia_sgte_pos or self.dia_inicio != self.dia_sgte_pos
-        ):
+        if self.dia_inicio and self.dia_sgte_pos is None:
             self.dia_sgte_pos = self.dia_inicio
-            self.dia_inicio = None
 
         if not self.dia_sgte_pos:
             return
@@ -376,8 +373,6 @@ class CalendarioBasico:
 
             self.dias_visitados.add((año, mes, dia))
             self.actualizar_color_dia(año, mes, dia)
-
-            self.dias_visitados.add((n_año, n_mes, n_dia))
 
             self.dia_sgte_pos = (n_año, n_mes, n_dia)
             self.label_seleccion.config(
