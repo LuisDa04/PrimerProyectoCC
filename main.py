@@ -189,7 +189,10 @@ class AplicacionPrincipal:
             )
         if self.calendario.dia_sgte_pos:
             a, m, d = self.calendario.dia_sgte_pos
-            self.calendario.labels_dias.get((m, a, d))
+            self.calendario._aplicar_borde_verde(a, m, d)
+            self.calendario.label_seleccion.config(
+                text=f"Día actual: {d:02d}/{m:02d}/{a}"
+            )
         for a, m, d in self.calendario.dias_visitados:
             self.calendario.actualizar_color_dia(a, m, d)
 

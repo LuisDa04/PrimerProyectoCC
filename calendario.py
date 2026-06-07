@@ -33,6 +33,7 @@ class CalendarioBasico:
         self.dia_inicio = None
         self.dia_sgte_pos = None
         self.dias_visitados = set()
+        self.dia_con_borde = None
         self.label_anterior = None
         self.labels_dias = {}
         self.eventos_dias = eventos_iniciales or {}
@@ -233,6 +234,10 @@ class CalendarioBasico:
         for av, mv, dv in list(self.dias_visitados):
             if mv == mes and av == año:
                 self.actualizar_color_dia(av, mv, dv)
+        if self.dia_sgte_pos:
+            a, m, d = self.dia_sgte_pos
+            if m == mes and a == año:
+                self._aplicar_borde_verde(a, m, d)
 
     # ── Gestión de eventos en el calendario ────────────────────────────
 
@@ -246,22 +251,36 @@ class CalendarioBasico:
         self.actualizar_color_dia(año, mes, dia)
 
     def actualizar_color_dia(self, año, mes, dia):
-        """Pinta el día según su estado: inicio/visitado (púrpura), con eventos (azul) o vacío."""
+        """Pinta el día según su estado: visitado (púrpura), con eventos (azul) o vacío."""
         key = (mes, año, dia)
         label = self.labels_dias.get(key)
         if label is None:
             return
-        es_inicio = self.dia_inicio == (año, mes, dia)
         es_visitado = (año, mes, dia) in self.dias_visitados
         eventos_key = (año, mes, dia)
         tiene_eventos = eventos_key in self.eventos_dias and self.eventos_dias[eventos_key]
 
-        if es_inicio or es_visitado:
-            label.config(bg="#9C27B0", fg="white", font=("Arial", 10, "bold"))
+        if es_visitado:
+            label.config(bg="#CE93D8", fg="white", font=("Arial", 10, "bold"))
         elif tiene_eventos:
             label.config(bg="#1e3a5f", fg="white", font=("Arial", 10, "bold"))
         else:
             label.config(bg="white", fg="black", font=("Arial", 10, "normal"))
+
+    def _quitar_borde_verde(self):
+        if self.dia_con_borde:
+            a, m, d = self.dia_con_borde
+            label = self.labels_dias.get((m, a, d))
+            if label:
+                label.config(highlightthickness=0)
+            self.dia_con_borde = None
+
+    def _aplicar_borde_verde(self, año, mes, dia):
+        self._quitar_borde_verde()
+        label = self.labels_dias.get((mes, año, dia))
+        if label:
+            label.config(highlightbackground="#00b894", highlightcolor="#00b894", highlightthickness=2)
+            self.dia_con_borde = (año, mes, dia)
 
     # ── Tooltip ────────────────────────────────────────────────────────
 
@@ -306,7 +325,7 @@ class CalendarioBasico:
         )
 
     def seleccionar_dia_inicio(self, mes, año, dia):
-        """Marca el día como punto de partida con clic derecho (color púrpura).
+        """Marca el día como punto de partida con clic derecho (borde verde).
         Solo se puede marcar una vez; una vez fijado no se puede cambiar."""
         if self.dia_inicio:
             messagebox.showwarning(
@@ -315,9 +334,11 @@ class CalendarioBasico:
             )
             return
         self.dia_inicio = (año, mes, dia)
+        self.dia_sgte_pos = (año, mes, dia)
         self.actualizar_color_dia(año, mes, dia)
+        self._aplicar_borde_verde(año, mes, dia)
         self.label_seleccion.config(
-            text=f"Inicio: {dia:02d}/{mes:02d}/{año}"
+            text=f"Inicio: {dia:02d}/{mes:02d}/{año}  →  Día actual"
         )
         if self.on_state_change_callback:
             self.on_state_change_callback()
@@ -352,16 +373,8 @@ class CalendarioBasico:
             messagebox.showinfo("Información", "Seleccione un día primero")
             return
 
-<<<<<<< HEAD
         if self.dia_inicio and self.dia_sgte_pos is None:
             self.dia_sgte_pos = self.dia_inicio
-=======
-        if self.dia_inicio and (
-            not self.dia_sgte_pos or self.dia_inicio != self.dia_sgte_pos
-        ):
-            self.dia_sgte_pos = self.dia_inicio
-            self.dia_inicio = None
->>>>>>> f2ffb459be27add5ffdd3542c7b3a941b6081ca2
 
         if not self.dia_sgte_pos:
             return
@@ -379,21 +392,19 @@ class CalendarioBasico:
                         año, mes, dia, self.eventos_dias[key]
                     )
 
+            self._quitar_borde_verde()
             self.dias_visitados.add((año, mes, dia))
             self.actualizar_color_dia(año, mes, dia)
 
-<<<<<<< HEAD
-=======
-            self.dias_visitados.add((n_año, n_mes, n_dia))
-
->>>>>>> f2ffb459be27add5ffdd3542c7b3a941b6081ca2
             self.dia_sgte_pos = (n_año, n_mes, n_dia)
+            self._aplicar_borde_verde(n_año, n_mes, n_dia)
             self.label_seleccion.config(
-                text=f"Día seleccionado: {n_dia:02d}/{n_mes:02d}/{n_año}"
+                text=f"Día actual: {n_dia:02d}/{n_mes:02d}/{n_año}"
             )
 
             if n_mes == self.mes_actual and n_año == self.año_actual:
                 self.actualizar_color_dia(n_año, n_mes, n_dia)
+                self._aplicar_borde_verde(n_año, n_mes, n_dia)
             else:
                 self.mes_actual = n_mes
                 self.año_actual = n_año
