@@ -148,9 +148,7 @@ class VentanaEventosPendientes:
         ).pack(pady=(15, 5))
 
         # Área scrollable con los eventos
-        frame_scroll_frame, self.frame_scroll = crear_frame_scrollable(
-            tk.Frame(self.ventana)
-        )
+        frame_scroll_frame, self.frame_scroll = crear_frame_scrollable(self.ventana)
         frame_scroll_frame.pack(fill="both", expand=True, padx=15, pady=10)
 
         self._cargar_eventos()
