@@ -12,14 +12,6 @@ por intervalo de tiempo y respetando un conjunto de restricciones
 propias del dominio hospitalario, como co-requisitos entre recursos
 y exclusiones mutuas.
 
-El proyecto fue desarrollado como parte de la asignatura de
-Programación, con el objetivo de aplicar los conceptos fundamentales
-de la programación estructurada, el manejo de estructuras de datos,
-la persistencia de información y el diseño de interfaces de usuario.
-A lo largo del desarrollo se enfrentaron diversos desafíos técnicos
-que permitieron consolidar habilidades en el manejo del lenguaje
-Python y sus bibliotecas estándar.
-
 ## 2. Descripción del Programa
 
 El Gestor de Eventos Hospitalarios es una aplicación con interfaz
@@ -77,13 +69,13 @@ superior con Tkinter instalado.
 
 ### 3.1 Lenguaje de Programación y Bibliotecas
 
-Se eligió Python como lenguaje de programación por su claridad
+Al usar Python como lenguaje de programación se aprovehó su claridad
 sintáctica, su amplia biblioteca estándar y su facilidad para crear
 prototipos funcionales en poco tiempo. La decisión de utilizar
 exclusivamente la biblioteca estándar de Python, sin recurrir a
 dependencias externas, fue intencionada: esto garantiza que el
 programa pueda ejecutarse en cualquier entorno con una instalación
-básica de Python, sin necesidad de instalar paquetes adicionales
+básica, sin necesidad de instalar paquetes adicionales
 mediante pip.
 
 Tkinter fue seleccionado como framework de interfaz gráfica por ser
@@ -321,7 +313,7 @@ diseño de interfaces de usuario y la implementación de algoritmos
 de búsqueda. La organización modular del código facilita su
 mantenimiento y extensión futura.
 
-La elección de Python como lenguaje de programación, combinada
+Python como lenguaje de programación, combinada
 con la biblioteca estándar, demostró ser adecuada para este tipo
 de aplicación, permitiendo desarrollar una solución funcional sin
 dependencias externas. Tkinter, aunque limitado en comparación
