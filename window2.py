@@ -140,10 +140,10 @@ class VentanaEventosPendientes:
         centrar_ventana(self.ventana, parent)
 
     def _crear_interfaz(self):
-        """Construye la ventana con la lista de eventos y botón cerrar."""
+        """Construye la ventana con la lista de eventos."""
         tk.Label(
             self.ventana,
-            text="Eventos Pendientes (no consumidos)",
+            text="Eventos Pendientes",
             font=("Arial", 14, "bold"),
         ).pack(pady=(15, 5))
 
@@ -154,18 +154,6 @@ class VentanaEventosPendientes:
         frame_scroll_frame.pack(fill="both", expand=True, padx=15, pady=10)
 
         self._cargar_eventos()
-
-        # Botón cerrar
-        frame_btn = tk.Frame(self.ventana)
-        frame_btn.pack(fill="x", pady=(5, 15))
-        tk.Button(
-            frame_btn,
-            text="Cerrar",
-            command=self.ventana.destroy,
-            bg="#4CAF50", fg="white",
-            font=("Arial", 10, "bold"),
-            width=12,
-        ).pack()
 
     def _cargar_eventos(self):
         """Carga y muestra los eventos no consumidos desde la BD."""
@@ -212,14 +200,15 @@ class VentanaEventosPendientes:
             anchor="w",
         ).grid(row=0, column=0, sticky="w")
 
-        # Botón eliminar
+        # Botón eliminar (✕)
         tk.Button(
             marco,
-            text="Eliminar",
+            text="✕",
             command=lambda e=ev: self._eliminar_evento(e),
             bg="#f44336", fg="white",
-            font=("Arial", 9),
-            width=8,
+            font=("Arial", 10, "bold"),
+            width=3,
+            relief="flat",
         ).grid(row=0, column=1, padx=(15, 0))
 
         # Detalles (doctor, enfermeras, recursos)
