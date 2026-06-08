@@ -282,6 +282,26 @@ class DatabaseManager:
             conn.commit()
             return cursor.rowcount
 
+    def eliminar_evento_por_id(self, id_evento):
+        """Elimina un solo evento por su ID. Retorna True si se borró."""
+        return self.eliminar_eventos_por_ids([id_evento]) > 0
+
+    def obtener_eventos_no_consumados(self, dias_visitados):
+        """
+        Retorna todos los eventos cuya fecha NO está en *dias_visitados*.
+        *dias_visitados* es un set de tuplas (año, mes, dia).
+        """
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT * FROM eventos ORDER BY año, mes, dia, hora_inicio"
+            )
+            todos = [self._row_a_evento_dict(row) for row in cursor.fetchall()]
+        return [
+            ev for ev in todos
+            if (ev["año"], ev["mes"], ev["dia"]) not in dias_visitados
+        ]
+
     def reset_database(self):
         """Elimina todos los eventos y el estado del calendario."""
         with self.get_connection() as conn:
@@ -378,17 +398,38 @@ class DatabaseManager:
 
     # ── Disponibilidad de recursos con resolución de conflictos ─────────
 
+    def _recursos_ocupados_en_intervalo(
+        self, hora_inicio, hora_fin, eventos_del_dia
+    ):
+        """
+        Dada una lista de eventos (con columnas doctor, enfermera, enfermera2,
+        recurso1, recurso2, hora_inicio, hora_fin) retorna los conjuntos de
+        doctores, enfermeras y recursos ocupados en [hora_inicio, hora_fin).
+        Método compartido para evitar duplicación de lógica.
+        """
+        docs = set()
+        enf = set()
+        rec = set()
+        for ev in eventos_del_dia:
+            if horarios_se_superponen(hora_inicio, hora_fin, ev["hora_inicio"], ev["hora_fin"]):
+                if ev["doctor"]:    docs.add(ev["doctor"])
+                if ev["enfermera"]:  enf.add(ev["enfermera"])
+                if ev["enfermera2"]: enf.add(ev["enfermera2"])
+                if ev["recurso1"]:   rec.add(ev["recurso1"])
+                if ev["recurso2"]:   rec.add(ev["recurso2"])
+        return docs, enf, rec
+
     def _recursos_ocupados_en_horario(
         self, año, mes, dia, hora_inicio, hora_fin
     ):
         """
         Retorna los conjuntos (doctor, enfermera, recurso) que están
         ocupados en el intervalo [hora_inicio, hora_fin) de la fecha dada.
+        Abre su propia conexión (legacy, usado en fallback).
         """
         with self.get_connection() as conn:
             cursor = conn.cursor()
-
-            eventos_del_dia = cursor.execute(
+            cursor.execute(
                 """
                 SELECT doctor, enfermera, enfermera2,
                        recurso1, recurso2, hora_inicio, hora_fin
@@ -396,28 +437,10 @@ class DatabaseManager:
                 WHERE año = ? AND mes = ? AND dia = ?
                 """,
                 (año, mes, dia),
-            ).fetchall()
-
-            doctores_ocupados = set()
-            enfermeras_ocupadas = set()
-            recursos_ocupados = set()
-
-            for ev in eventos_del_dia:
-                if horarios_se_superponen(
-                    hora_inicio, hora_fin, ev["hora_inicio"], ev["hora_fin"]
-                ):
-                    if ev["doctor"]:
-                        doctores_ocupados.add(ev["doctor"])
-                    if ev["enfermera"]:
-                        enfermeras_ocupadas.add(ev["enfermera"])
-                    if ev["enfermera2"]:
-                        enfermeras_ocupadas.add(ev["enfermera2"])
-                    if ev["recurso1"]:
-                        recursos_ocupados.add(ev["recurso1"])
-                    if ev["recurso2"]:
-                        recursos_ocupados.add(ev["recurso2"])
-
-            return doctores_ocupados, enfermeras_ocupadas, recursos_ocupados
+            )
+            return self._recursos_ocupados_en_intervalo(
+                hora_inicio, hora_fin, cursor.fetchall()
+            )
 
     def obtener_recursos_disponibles(
         self, año, mes, dia, tipo, hora_inicio=None, hora_fin=None
@@ -442,8 +465,7 @@ class DatabaseManager:
             todos = [row[0] for row in cursor.fetchall()]
 
             if hora_inicio and hora_fin:
-                ocupados = set()
-                eventos = cursor.execute(
+                cursor.execute(
                     """
                     SELECT doctor, enfermera, enfermera2, recurso1, recurso2,
                            hora_inicio, hora_fin
@@ -451,25 +473,17 @@ class DatabaseManager:
                     WHERE año = ? AND mes = ? AND dia = ?
                     """,
                     (año, mes, dia),
-                ).fetchall()
-
-                for ev in eventos:
-                    if horarios_se_superponen(
-                        hora_inicio, hora_fin, ev["hora_inicio"], ev["hora_fin"]
-                    ):
-                        if tipo == "doctor" and ev["doctor"]:
-                            ocupados.add(ev["doctor"])
-                        elif tipo == "enfermera":
-                            if ev["enfermera"]:
-                                ocupados.add(ev["enfermera"])
-                            if ev["enfermera2"]:
-                                ocupados.add(ev["enfermera2"])
-                        elif tipo == "recurso":
-                            if ev["recurso1"]:
-                                ocupados.add(ev["recurso1"])
-                            if ev["recurso2"]:
-                                ocupados.add(ev["recurso2"])
-                return [r for r in todos if r not in ocupados]
+                )
+                docs_ocup, enf_ocup, rec_ocup = \
+                    self._recursos_ocupados_en_intervalo(
+                        hora_inicio, hora_fin, cursor.fetchall()
+                    )
+                if tipo == "doctor":
+                    return [r for r in todos if r not in docs_ocup]
+                elif tipo == "enfermera":
+                    return [r for r in todos if r not in enf_ocup]
+                else:
+                    return [r for r in todos if r not in rec_ocup]
 
             # Fallback: filtrar por día completo
             if tipo == "doctor":
@@ -597,20 +611,32 @@ class DatabaseManager:
 
             with self.get_connection() as conn:
                 cursor = conn.cursor()
-                eventos = cursor.execute(
+
+                # Eventos para detección de huecos (solo intervalos)
+                cursor.execute(
                     """
                     SELECT hora_inicio, hora_fin FROM eventos
                     WHERE año = ? AND mes = ? AND dia = ?
                     ORDER BY hora_inicio
                     """,
                     (año_num, mes_num, dia_num),
-                ).fetchall()
+                )
+                ocupados = [
+                    (hora_a_minutos(r[0]), hora_a_minutos(r[1]))
+                    for r in cursor.fetchall()
+                ]
 
-            ocupados = []
-            for ev in eventos:
-                ini = hora_a_minutos(ev["hora_inicio"])
-                fin = hora_a_minutos(ev["hora_fin"])
-                ocupados.append((ini, fin))
+                # Eventos completos para detección de conflictos de recursos
+                cursor.execute(
+                    """
+                    SELECT doctor, enfermera, enfermera2,
+                           recurso1, recurso2, hora_inicio, hora_fin
+                    FROM eventos
+                    WHERE año = ? AND mes = ? AND dia = ?
+                    """,
+                    (año_num, mes_num, dia_num),
+                )
+                eventos_detalle = cursor.fetchall()
 
             apertura = HORA_APERTURA * 60
             cierre = HORA_CIERRE * 60
@@ -623,6 +649,7 @@ class DatabaseManager:
                     prev_end, ev_ini,
                     recursos_necesarios, enfermeras_necesarias,
                     duracion_minutos,
+                    eventos_detalle,
                 )
                 if resultado:
                     return resultado
@@ -633,6 +660,7 @@ class DatabaseManager:
                 prev_end, cierre,
                 recursos_necesarios, enfermeras_necesarias,
                 duracion_minutos,
+                eventos_detalle,
             )
             if resultado:
                 return resultado
@@ -644,20 +672,39 @@ class DatabaseManager:
         inicio_minutos, fin_minutos,
         recursos_necesarios, enfermeras_necesarias,
         duracion_minutos,
+        eventos_del_dia=None,
     ):
         """
         Escanea el intervalo [inicio_minutos, fin_minutos) en saltos de
         SLOT_MINUTOS y retorna el primer (año, mes, dia, h_ini, h_fin)
         donde quepa el evento y los recursos estén disponibles, o None.
+
+        *eventos_del_dia* son las filas de eventos pre-cargadas para
+        evitar abrir una conexión por cada slot (rendimiento).
+        Si es None, se calcula sobre la marcha (legacy).
         """
         minutos_actual = inicio_minutos
         while minutos_actual + duracion_minutos <= fin_minutos:
             h_ini = minutos_a_hora(minutos_actual)
             h_fin = minutos_a_hora(minutos_actual + duracion_minutos)
 
-            docs_ocup, enf_ocup, rec_ocup = self._recursos_ocupados_en_horario(
-                año, mes, dia, h_ini, h_fin
-            )
+            if eventos_del_dia is not None:
+                # Usar datos pre-cargados (sin conexión extra)
+                docs_ocup = set()
+                enf_ocup = set()
+                rec_ocup = set()
+                for ev in eventos_del_dia:
+                    if horarios_se_superponen(h_ini, h_fin, ev["hora_inicio"], ev["hora_fin"]):
+                        if ev["doctor"]:          docs_ocup.add(ev["doctor"])
+                        if ev["enfermera"]:        enf_ocup.add(ev["enfermera"])
+                        if ev["enfermera2"]:       enf_ocup.add(ev["enfermera2"])
+                        if ev["recurso1"]:         rec_ocup.add(ev["recurso1"])
+                        if ev["recurso2"]:         rec_ocup.add(ev["recurso2"])
+            else:
+                # Legacy: abrir conexión por slot
+                docs_ocup, enf_ocup, rec_ocup = self._recursos_ocupados_en_horario(
+                    año, mes, dia, h_ini, h_fin
+                )
 
             recursos_libres = all(r not in rec_ocup for r in recursos_necesarios)
             enf_libres = len(enf_ocup) + enfermeras_necesarias <= 8

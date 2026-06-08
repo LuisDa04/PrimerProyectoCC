@@ -11,7 +11,7 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 from calendario import CalendarioBasico
 from window import VentanaDetalle
-from window2 import VentanaInfoEventos
+from window2 import VentanaInfoEventos, VentanaEventosPendientes
 from resource_view import VentanaAgendaRecurso
 from database import DatabaseManager
 from json_handler import exportar_a_json, importar_desde_json
@@ -95,6 +95,13 @@ class AplicacionPrincipal:
             label="Agenda del Recurso", command=self._abrir_agenda_recurso
         )
 
+        menu_eventos = tk.Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Eventos", menu=menu_eventos)
+        menu_eventos.add_command(
+            label="Ver Eventos Pendientes",
+            command=self._ver_eventos_pendientes,
+        )
+
     # ── Acciones del menú ──────────────────────────────────────────────
 
     def _exportar_json(self):
@@ -132,6 +139,18 @@ class AplicacionPrincipal:
     def _abrir_agenda_recurso(self):
         """Abre la ventana de agenda de un recurso."""
         VentanaAgendaRecurso(self.root, self.db_manager)
+
+    def _ver_eventos_pendientes(self):
+        """Abre la ventana de eventos no consumidos con opción de eliminar."""
+        ventana = VentanaEventosPendientes(
+            self.root,
+            self.db_manager,
+            self.calendario.dias_visitados,
+            on_refresh_callback=lambda: self._cargar_eventos_mes(
+                self.calendario.mes_actual, self.calendario.año_actual
+            ),
+        )
+        self.root.wait_window(ventana.ventana)
 
     def _mostrar_estadisticas(self):
         """Muestra un resumen estadístico de los eventos."""

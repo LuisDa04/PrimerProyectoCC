@@ -206,7 +206,7 @@ class CalendarioBasico:
                         cursor="hand2",
                     )
 
-                    self.labels_dias[(mes, año, dia)] = label
+                    self.labels_dias[(año, mes, dia)] = label
                     label.bind(
                         "<Button-1>",
                         lambda e, m=mes, a=año, d=dia: self.seleccionar_dia(m, a, d),
@@ -252,7 +252,7 @@ class CalendarioBasico:
 
     def actualizar_color_dia(self, año, mes, dia):
         """Pinta el día según su estado: visitado (púrpura), con eventos (azul) o vacío."""
-        key = (mes, año, dia)
+        key = (año, mes, dia)
         label = self.labels_dias.get(key)
         if label is None:
             return
@@ -270,14 +270,14 @@ class CalendarioBasico:
     def _quitar_borde_verde(self):
         if self.dia_con_borde:
             a, m, d = self.dia_con_borde
-            label = self.labels_dias.get((m, a, d))
+            label = self.labels_dias.get((a, m, d))
             if label:
                 label.config(highlightthickness=0)
             self.dia_con_borde = None
 
     def _aplicar_borde_verde(self, año, mes, dia):
         self._quitar_borde_verde()
-        label = self.labels_dias.get((mes, año, dia))
+        label = self.labels_dias.get((año, mes, dia))
         if label:
             label.config(highlightbackground="#00b894", highlightcolor="#00b894", highlightthickness=2)
             self.dia_con_borde = (año, mes, dia)
@@ -315,7 +315,7 @@ class CalendarioBasico:
         """Establece el día seleccionado internamente sin pintarlo."""
         if self.dia_seleccionado:
             a_prev, m_prev, d_prev = self.dia_seleccionado
-            lbl = self.labels_dias.get((m_prev, a_prev, d_prev))
+            lbl = self.labels_dias.get((a_prev, m_prev, d_prev))
             if lbl:
                 self.actualizar_color_dia(a_prev, m_prev, d_prev)
 
@@ -355,14 +355,16 @@ class CalendarioBasico:
     # ── Navegación ─────────────────────────────────────────────────────
 
     def _cambiar_mes(self, event=None):
-        """Cambia la vista al mes/año seleccionado en los combos."""
+        """Cambia la vista al mes/año seleccionado en los combos.
+        El renderizado lo hace el callback on_month_change_callback con datos frescos."""
         mes = list(month_name).index(self.combo_mes.get())
         año = int(self.combo_año.get())
         self.mes_actual = mes
         self.año_actual = año
-        self.mostrar_calendario(mes, año)
         if self.on_month_change_callback:
             self.on_month_change_callback(mes, año)
+        else:
+            self.mostrar_calendario(mes, año)
         self.dia_seleccionado = None
         self.label_seleccion.config(text="Día seleccionado: Ninguno")
 
@@ -410,9 +412,10 @@ class CalendarioBasico:
                 self.año_actual = n_año
                 self.combo_mes.set(month_name[n_mes])
                 self.combo_año.set(n_año)
-                self.mostrar_calendario(n_mes, n_año)
                 if self.on_month_change_callback:
                     self.on_month_change_callback(n_mes, n_año)
+                else:
+                    self.mostrar_calendario(n_mes, n_año)
         except ValueError as e:
             messagebox.showerror("Error", f"No se pudo avanzar: {e}")
         if self.on_state_change_callback:

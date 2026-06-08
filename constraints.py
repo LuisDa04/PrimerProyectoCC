@@ -191,13 +191,18 @@ def recursos_requeridos_por_tipo(tipo_evento):
     Dado un tipo de evento (string), retorna los recursos necesarios
     para poder planificarlo.  Usado por el algoritmo de búsqueda de
     huecos para saber qué recursos debe verificar.
+
+    Cada entrada incluye:
+        - enfermeras: cantidad de enfermeras necesarias
+        - recursos_patron: patrón(es) del recurso primario
+        - recursos_patron_secundario: patrón del recurso adicional (o None)
     """
     mapa = {
-        "Consulta general":  {"enfermeras": 1, "recursos_patron": "Consultorio"},
-        "Cirugía programada": {"enfermeras": 2, "recursos_patron": "Quirófano"},
-        "Emergencia":         {"enfermeras": 2, "recursos_patron": "Sala de emergencias"},
-        "Chequeo rutinario":  {"enfermeras": 1, "recursos_patron": "Consultorio"},
-        "Terapia":            {"enfermeras": 0, "recursos_patron": ["Consultorio", "Sala de emergencias"]},
-        "Examenes Medicos":   {"enfermeras": 1, "recursos_patron": "Consultorio"},
+        "Consulta general":  {"enfermeras": 1, "recursos_patron": "Consultorio", "recursos_patron_secundario": None},
+        "Cirugía programada": {"enfermeras": 2, "recursos_patron": "Quirófano", "recursos_patron_secundario": None},
+        "Emergencia":         {"enfermeras": 2, "recursos_patron": ["Quirófano", "Sala de emergencias"], "recursos_patron_secundario": "Ambulancia"},
+        "Chequeo rutinario":  {"enfermeras": 1, "recursos_patron": "Consultorio", "recursos_patron_secundario": None},
+        "Terapia":            {"enfermeras": 0, "recursos_patron": ["Consultorio", "Sala de emergencias"], "recursos_patron_secundario": None},
+        "Examenes Medicos":   {"enfermeras": 1, "recursos_patron": "Consultorio", "recursos_patron_secundario": "Equipo"},
     }
-    return mapa.get(tipo_evento, {"enfermeras": 0, "recursos_patron": None})
+    return mapa.get(tipo_evento, {"enfermeras": 0, "recursos_patron": None, "recursos_patron_secundario": None})

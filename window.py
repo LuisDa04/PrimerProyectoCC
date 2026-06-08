@@ -337,10 +337,8 @@ class VentanaDetalle:
         from constraints import recursos_requeridos_por_tipo
         req = recursos_requeridos_por_tipo(evento)
 
-        if req["recursos_patron"]:
-            conn = self.db_manager.get_connection()
-            cursor = conn.cursor()
-            patrones = req["recursos_patron"]
+        def _recursos_por_patron(patrones):
+            """Consulta la BD y retorna los nombres de recursos que coinciden."""
             if isinstance(patrones, str):
                 patrones = [patrones]
             condiciones = " OR ".join("nombre LIKE ?" for _ in patrones)
@@ -350,10 +348,21 @@ class VentanaDetalle:
                 f"AND ({condiciones}) AND disponible = 1",
                 params,
             )
-            recursos_necesarios = [row[0] for row in cursor.fetchall()]
-            conn.close()
-        else:
-            recursos_necesarios = []
+            return [row[0] for row in cursor.fetchall()]
+
+        conn = self.db_manager.get_connection()
+        cursor = conn.cursor()
+
+        recursos_necesarios = []
+        if req["recursos_patron"]:
+            recursos_necesarios.extend(_recursos_por_patron(req["recursos_patron"]))
+        # Incluir también el recurso secundario (ej. Ambulancia, Equipo)
+        if req.get("recursos_patron_secundario"):
+            recursos_necesarios.extend(
+                _recursos_por_patron(req["recursos_patron_secundario"])
+            )
+
+        conn.close()
 
         desde = datetime(self.año, self.mes, self.dia, 8, 0)
         resultado = self.db_manager.buscar_hueco_disponible(

@@ -105,6 +105,20 @@ def importar_desde_json(ruta, db_manager):
     except (json.JSONDecodeError, IOError) as e:
         return False, f"Error al leer el archivo JSON: {e}"
 
+    # ── Validar estructura ANTES de tocar la BD ────────────────────────
+    if not isinstance(datos, dict):
+        return False, "El archivo JSON no contiene un objeto válido."
+    if "eventos" not in datos or not isinstance(datos["eventos"], list):
+        return False, (
+            "El archivo JSON no contiene la lista de eventos ('eventos')."
+        )
+    config = datos.get("configuraciones", {})
+    if not isinstance(config, dict):
+        return False, (
+            "El archivo JSON no contiene configuraciones válidas "
+            "('configuraciones')."
+        )
+
     conn = db_manager.get_connection()
     cursor = conn.cursor()
 
