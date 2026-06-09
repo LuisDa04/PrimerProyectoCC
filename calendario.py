@@ -293,16 +293,13 @@ class CalendarioBasico:
             self.ocultar_tooltip()
             return
 
-        # Si la fecha ya pasó o todos los eventos terminaron, ocultar tooltip
+        # Ocultar tooltip si todos los eventos del día ya finalizaron
         ahora = datetime.now()
-        fecha_evento = datetime(año, mes, dia)
-        if fecha_evento.date() < ahora.date():
-            self.ocultar_tooltip()
-            return
-        if fecha_evento.date() == ahora.date() and all(
-            ev.get("hora_fin", "23:59") <= ahora.strftime("%H:%M")
+        todos_terminados = all(
+            self._evento_terminado(ev, año, mes, dia, ahora)
             for ev in self.eventos_dias[key]
-        ):
+        )
+        if todos_terminados:
             self.ocultar_tooltip()
             return
 
@@ -323,6 +320,17 @@ class CalendarioBasico:
         y = event.y_root + 15
         self.tooltip.geometry(f"+{x}+{y}")
         self.tooltip.deiconify()
+
+    def _evento_terminado(self, ev, año, mes, dia, ahora):
+        """Verifica si un evento específico ya finalizó comparando
+        su fecha+hora de fin con el momento actual."""
+        try:
+            h_fin = ev.get("hora_fin", "23:59")
+            h, m = h_fin.split(":")
+            fin = datetime(año, mes, dia, int(h), int(m))
+            return fin <= ahora
+        except (ValueError, TypeError):
+            return False
 
     def ocultar_tooltip(self, event=None):
         """Esconde el tooltip."""

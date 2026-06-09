@@ -310,18 +310,25 @@ class VentanaDetalle:
         # Restaurar selecciones si siguen disponibles
         self._restaurar_seleccion(self.combo_doctor, doc_sel)
         self._restaurar_seleccion(self.combo_enfermera, enf_sel)
-        self._restaurar_seleccion(self.combo_segunda_enfermera, enf2_sel)
 
-        # Re-aplicar filtro de recursos según tipo de evento (ej. Cirugía → Quirófano)
+        # Re-aplicar filtros según tipo de evento (igual que _cambiar_evento)
         evento = self.combo_evento.get()
         if evento == "Cirugía programada":
+            self._mostrar_segunda_enfermera()
             self._filtrar_recursos_por_patron("Quirófano", "No hay quirófanos disponibles")
         elif evento == "Emergencia":
+            self._mostrar_segunda_enfermera()
+            self._mostrar_segundo_recurso(
+                "Ambulancia", "No hay ambulancias disponibles", "ambulancia"
+            )
             self._filtrar_recursos_por_patron(
                 ["Quirófano", "Sala de emergencias"],
                 "No hay recursos disponibles",
             )
         elif evento == "Examenes Medicos":
+            self._mostrar_segundo_recurso(
+                "Equipo", "No hay equipos disponibles", "equipo"
+            )
             self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
         elif evento == "Terapia":
             self._filtrar_recursos_por_patron(
@@ -331,6 +338,7 @@ class VentanaDetalle:
         elif evento != "Seleccione un evento":
             self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
 
+        self._restaurar_seleccion(self.combo_segunda_enfermera, enf2_sel)
         self._restaurar_seleccion(self.combo_recursos, rec_sel)
         self._restaurar_seleccion(self.combo_segundo_recurso, rec2_sel)
 
@@ -568,7 +576,7 @@ class VentanaDetalle:
                 return
             datos_evento["recursos"] = [recurso, rec2]
         else:
-            datos_evento["recurso"] = recurso
+            datos_evento["recursos"] = [recurso]
 
         # Validar restricciones del dominio
         valido, errores = validar_restricciones(datos_evento)
