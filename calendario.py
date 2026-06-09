@@ -67,7 +67,7 @@ class CalendarioBasico:
         """Crea los controles de navegación y el contenedor del calendario."""
         tk.Label(
             self.root,
-            text="Hospital Regional",
+            text="Hospital MATCOM",
             font=("Arial", 20, "bold"),
             bg="#1e3a5f",
             fg="white",
