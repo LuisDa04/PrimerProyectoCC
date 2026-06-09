@@ -72,14 +72,14 @@ class VentanaDetalle:
             side="left", padx=(0, 3)
         )
         self.combo_hora_ini = ttk.Combobox(
-            frame_horario, values=horas, width=4, state="readonly", font=("Arial", 10)
+            frame_horario, values=horas, width=5, state="normal", font=("Arial", 10)
         )
         self.combo_hora_ini.set("08")
         self.combo_hora_ini.pack(side="left")
 
         tk.Label(frame_horario, text=":", font=("Arial", 10)).pack(side="left")
         self.combo_min_ini = ttk.Combobox(
-            frame_horario, values=minutos, width=4, state="readonly", font=("Arial", 10)
+            frame_horario, values=minutos, width=5, state="normal", font=("Arial", 10)
         )
         self.combo_min_ini.set("00")
         self.combo_min_ini.pack(side="left", padx=(0, 15))
@@ -88,22 +88,24 @@ class VentanaDetalle:
             side="left", padx=(0, 3)
         )
         self.combo_hora_fin = ttk.Combobox(
-            frame_horario, values=horas, width=4, state="readonly", font=("Arial", 10)
+            frame_horario, values=horas, width=5, state="normal", font=("Arial", 10)
         )
         self.combo_hora_fin.set("09")
         self.combo_hora_fin.pack(side="left")
 
         tk.Label(frame_horario, text=":", font=("Arial", 10)).pack(side="left")
         self.combo_min_fin = ttk.Combobox(
-            frame_horario, values=minutos, width=4, state="readonly", font=("Arial", 10)
+            frame_horario, values=minutos, width=5, state="normal", font=("Arial", 10)
         )
         self.combo_min_fin.set("00")
         self.combo_min_fin.pack(side="left")
 
-        # Vincular cambios de horario a actualización + filtrado
+        # Vincular cambios de horario (preserva selecciones actuales)
         for c in (self.combo_hora_ini, self.combo_min_ini,
                   self.combo_hora_fin, self.combo_min_fin):
-            c.bind("<<ComboboxSelected>>", self._cambiar_evento)
+            c.bind("<<ComboboxSelected>>", self._cambiar_horario)
+            c.bind("<FocusOut>", self._validar_y_actualizar_horario)
+            c.bind("<Return>", self._validar_y_actualizar_horario)
 
         # ── Botón Buscar Hueco ──────────────────────────────────────
         self.btn_buscar_hueco = tk.Button(
@@ -295,6 +297,86 @@ class VentanaDetalle:
             self.combo_recursos.config(values=[msg_no_disponible], state="disabled")
             self.combo_recursos.set(msg_no_disponible)
 
+    def _cambiar_horario(self, event=None):
+        """Actualiza disponibilidad al cambiar el horario sin perder las selecciones actuales
+        de doctor, enfermeras y recursos."""
+        # Guardar selecciones actuales
+        doc_sel = self.combo_doctor.get()
+        enf_sel = self.combo_enfermera.get()
+        enf2_sel = self.combo_segunda_enfermera.get()
+        rec_sel = self.combo_recursos.get()
+        rec2_sel = self.combo_segundo_recurso.get()
+
+        self._actualizar_disponibilidad()
+
+        # Restaurar selecciones si siguen disponibles
+        self._restaurar_seleccion(self.combo_doctor, doc_sel)
+        self._restaurar_seleccion(self.combo_enfermera, enf_sel)
+        self._restaurar_seleccion(self.combo_segunda_enfermera, enf2_sel)
+
+        # Re-aplicar filtro de recursos según tipo de evento (ej. Cirugía → Quirófano)
+        evento = self.combo_evento.get()
+        if evento == "Cirugía programada":
+            self._filtrar_recursos_por_patron("Quirófano", "No hay quirófanos disponibles")
+        elif evento == "Emergencia":
+            self._filtrar_recursos_por_patron(
+                ["Quirófano", "Sala de emergencias"],
+                "No hay recursos disponibles",
+            )
+        elif evento == "Examenes Medicos":
+            self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
+        elif evento == "Terapia":
+            self._filtrar_recursos_por_patron(
+                ["Consultorio", "Sala de emergencias"],
+                "No hay recursos disponibles",
+            )
+        elif evento != "Seleccione un evento":
+            self._filtrar_recursos_por_patron("Consultorio", "No hay consultorios disponibles")
+
+        self._restaurar_seleccion(self.combo_recursos, rec_sel)
+        self._restaurar_seleccion(self.combo_segundo_recurso, rec2_sel)
+
+    @staticmethod
+    def _restaurar_seleccion(combo, valor):
+        """Restaura la selección previa de un combo si el valor sigue disponible."""
+        if not valor or valor in ("No disponible", ""):
+            return
+        valores = combo.cget("values")
+        if isinstance(valores, str):
+            return
+        if valor in valores:
+            combo.set(valor)
+
+    def _validar_y_actualizar_horario(self, event=None):
+        """Valida el valor escrito en un combo de horario, lo formatea a 2 dígitos
+        y actualiza la disponibilidad. Muestra advertencia si el valor no es válido."""
+        combo = event.widget
+        valor = combo.get().strip()
+
+        if not valor:
+            return
+
+        if combo in (self.combo_hora_ini, self.combo_hora_fin):
+            if not valor.isdigit() or not (HORA_APERTURA <= int(valor) <= HORA_CIERRE - 1):
+                messagebox.showwarning(
+                    "Hora inválida",
+                    f"La hora debe ser un número entre {HORA_APERTURA:02d} y {HORA_CIERRE - 1:02d}.",
+                )
+                vals = combo.cget("values")
+                combo.set(vals[0] if vals else "08")
+                return
+            combo.set(f"{int(valor):02d}")
+        elif combo in (self.combo_min_ini, self.combo_min_fin):
+            if valor not in ("00", "30"):
+                messagebox.showwarning(
+                    "Minuto inválido",
+                    "Los minutos deben ser 00 o 30.",
+                )
+                combo.set("00")
+                return
+
+        self._cambiar_horario()
+
     def _mostrar_segunda_enfermera(self):
         """Muestra el campo para segunda enfermera."""
         self.label_segunda_enfermera.pack(anchor="w", pady=(3, 3))
@@ -399,7 +481,7 @@ class VentanaDetalle:
                 f"Horario sugerido: {h_ini} - {h_fin}",
             )
 
-        self._cambiar_evento()
+        self._cambiar_horario()
 
     # ── Validación y guardado ───────────────────────────────────────────
 
@@ -423,6 +505,20 @@ class VentanaDetalle:
                 "Error", "La hora de inicio debe ser anterior a la hora de fin."
             )
             return
+
+        # Validar duración mínima según el tipo de evento
+        duracion_minima = DURACION_POR_TIPO.get(evento)
+        if duracion_minima:
+            h_ini_num = int(h_ini[:2]) * 60 + int(h_ini[3:])
+            h_fin_num = int(h_fin[:2]) * 60 + int(h_fin[3:])
+            duracion = h_fin_num - h_ini_num
+            if duracion < duracion_minima:
+                messagebox.showerror(
+                    "Error",
+                    f"La duración mínima para '{evento}' es de {duracion_minima} minutos.\n"
+                    f"Duración actual: {duracion} minutos."
+                )
+                return
 
         # Recolectar datos del evento para validación
         datos_evento = {

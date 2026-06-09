@@ -10,6 +10,7 @@ clic, ver tooltips con resumen de eventos, y usar el botón
 import tkinter as tk
 from tkinter import ttk, messagebox
 from calendar import monthcalendar, month_name
+from datetime import datetime
 from datetime import datetime, timedelta
 
 
@@ -285,10 +286,23 @@ class CalendarioBasico:
     # ── Tooltip ────────────────────────────────────────────────────────
 
     def mostrar_tooltip(self, event, año, mes, dia):
-        """Muestra un tooltip con el resumen de eventos del día."""
+        """Muestra un tooltip con el resumen de eventos del día.
+        No muestra nada si todos los eventos del día ya transcurrieron."""
         key = (año, mes, dia)
         if key not in self.eventos_dias or not self.eventos_dias[key]:
             return
+
+        # Si la fecha ya pasó, no mostrar tooltip
+        ahora = datetime.now()
+        if datetime(año, mes, dia).date() < ahora.date():
+            return
+        # Si es hoy pero todos los eventos ya terminaron, no mostrar tooltip
+        if datetime(año, mes, dia).date() == ahora.date():
+            if all(
+                ev.get("hora_fin", "23:59") <= ahora.strftime("%H:%M")
+                for ev in self.eventos_dias[key]
+            ):
+                return
 
         texto = f"Eventos para {dia:02d}/{mes:02d}:\n"
         for ev in self.eventos_dias[key][:3]:
@@ -300,8 +314,11 @@ class CalendarioBasico:
             texto += f"\n\n... y {len(self.eventos_dias[key]) - 3} más"
 
         self.tooltip_label.config(text=texto)
-        x = event.widget.winfo_rootx() + 20
-        y = event.widget.winfo_rooty() + 20
+        # Posiciona el tooltip relativo al cursor (no a la esquina de la celda)
+        # para evitar que se superponga a la celda actual y genere un ciclo
+        # infinito mostrar/ocultar al pasar el mouse por la parte inferior.
+        x = event.x_root + 15
+        y = event.y_root + 15
         self.tooltip.geometry(f"+{x}+{y}")
         self.tooltip.deiconify()
 
