@@ -104,8 +104,6 @@ class VentanaDetalle:
         for c in (self.combo_hora_ini, self.combo_min_ini,
                   self.combo_hora_fin, self.combo_min_fin):
             c.bind("<<ComboboxSelected>>", self._cambiar_horario)
-            c.bind("<FocusOut>", self._validar_y_actualizar_horario)
-            c.bind("<Return>", self._validar_y_actualizar_horario)
 
         # ── Botón Buscar Hueco ──────────────────────────────────────
         self.btn_buscar_hueco = tk.Button(
@@ -347,36 +345,6 @@ class VentanaDetalle:
         if valor in valores:
             combo.set(valor)
 
-    def _validar_y_actualizar_horario(self, event=None):
-        """Valida el valor escrito en un combo de horario, lo formatea a 2 dígitos
-        y actualiza la disponibilidad. Muestra advertencia si el valor no es válido."""
-        combo = event.widget
-        valor = combo.get().strip()
-
-        if not valor:
-            return
-
-        if combo in (self.combo_hora_ini, self.combo_hora_fin):
-            if not valor.isdigit() or not (HORA_APERTURA <= int(valor) <= HORA_CIERRE - 1):
-                messagebox.showwarning(
-                    "Hora inválida",
-                    f"La hora debe ser un número entre {HORA_APERTURA:02d} y {HORA_CIERRE - 1:02d}.",
-                )
-                vals = combo.cget("values")
-                combo.set(vals[0] if vals else "08")
-                return
-            combo.set(f"{int(valor):02d}")
-        elif combo in (self.combo_min_ini, self.combo_min_fin):
-            if valor not in ("00", "30"):
-                messagebox.showwarning(
-                    "Minuto inválido",
-                    "Los minutos deben ser 00 o 30.",
-                )
-                combo.set("00")
-                return
-
-        self._cambiar_horario()
-
     def _mostrar_segunda_enfermera(self):
         """Muestra el campo para segunda enfermera."""
         self.label_segunda_enfermera.pack(anchor="w", pady=(3, 3))
@@ -497,8 +465,40 @@ class VentanaDetalle:
             messagebox.showerror("Error", "Seleccione un doctor.")
             return
 
-        h_ini = f"{self.combo_hora_ini.get()}:{self.combo_min_ini.get()}"
-        h_fin = f"{self.combo_hora_fin.get()}:{self.combo_min_fin.get()}"
+        h_ini_raw = self.combo_hora_ini.get().strip()
+        min_ini_raw = self.combo_min_ini.get().strip()
+        h_fin_raw = self.combo_hora_fin.get().strip()
+        min_fin_raw = self.combo_min_fin.get().strip()
+
+        # Validar formato de horas y minutos
+        if not (h_ini_raw.isdigit() and h_fin_raw.isdigit()):
+            messagebox.showerror(
+                "Error", "Las horas deben ser valores numéricos (08-19)."
+            )
+            return
+        h_ini_int, h_fin_int = int(h_ini_raw), int(h_fin_raw)
+        if not (HORA_APERTURA <= h_ini_int <= HORA_CIERRE - 1
+                and HORA_APERTURA <= h_fin_int <= HORA_CIERRE - 1):
+            messagebox.showerror(
+                "Error",
+                f"Las horas deben estar entre {HORA_APERTURA:02d}:00 "
+                f"y {HORA_CIERRE - 1:02d}:59."
+            )
+            return
+        if min_ini_raw not in ("00", "30") or min_fin_raw not in ("00", "30"):
+            messagebox.showerror(
+                "Error", "Los minutos deben ser 00 o 30."
+            )
+            return
+
+        h_ini = f"{h_ini_int:02d}:{min_ini_raw}"
+        h_fin = f"{h_fin_int:02d}:{min_fin_raw}"
+
+        # Actualizar los combos con el valor formateado
+        self.combo_hora_ini.set(f"{h_ini_int:02d}")
+        self.combo_min_ini.set(min_ini_raw)
+        self.combo_hora_fin.set(f"{h_fin_int:02d}")
+        self.combo_min_fin.set(min_fin_raw)
 
         if h_ini >= h_fin:
             messagebox.showerror(
