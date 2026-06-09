@@ -94,11 +94,8 @@ class AplicacionPrincipal:
         menu_ver.add_command(
             label="Agenda del Recurso", command=self._abrir_agenda_recurso
         )
-
-        menu_eventos = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Eventos", menu=menu_eventos)
-        menu_eventos.add_command(
-            label="Ver Eventos Pendientes",
+        menu_ver.add_command(
+            label="Eventos Pendientes",
             command=self._ver_eventos_pendientes,
         )
 
