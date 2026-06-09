@@ -110,6 +110,14 @@ una función claramente definida:
   aplicación.
 - json_handler.py gestiona la exportación e importación de datos
   en formato JSON.
+- window.py implementa la ventana modal de creación y edición de
+  eventos (VentanaDetalle), que adapta dinámicamente los campos
+  según el tipo de evento, filtra recursos disponibles por horario
+  y valida las restricciones del dominio antes de guardar.
+- window2.py contiene dos ventanas secundarias: VentanaInfoEventos
+  (lista informativa de eventos al usar "Día Siguiente") y
+  VentanaEventosPendientes (días no visitados con eventos
+  pendientes de revisión).
 - resource_view.py proporciona una interfaz para consultar la
   agenda de un recurso específico.
 - utils.py contiene funciones auxiliares reutilizables.
