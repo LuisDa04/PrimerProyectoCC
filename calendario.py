@@ -290,19 +290,21 @@ class CalendarioBasico:
         No muestra nada si todos los eventos del día ya transcurrieron."""
         key = (año, mes, dia)
         if key not in self.eventos_dias or not self.eventos_dias[key]:
+            self.ocultar_tooltip()
             return
 
-        # Si la fecha ya pasó, no mostrar tooltip
+        # Si la fecha ya pasó o todos los eventos terminaron, ocultar tooltip
         ahora = datetime.now()
-        if datetime(año, mes, dia).date() < ahora.date():
+        fecha_evento = datetime(año, mes, dia)
+        if fecha_evento.date() < ahora.date():
+            self.ocultar_tooltip()
             return
-        # Si es hoy pero todos los eventos ya terminaron, no mostrar tooltip
-        if datetime(año, mes, dia).date() == ahora.date():
-            if all(
-                ev.get("hora_fin", "23:59") <= ahora.strftime("%H:%M")
-                for ev in self.eventos_dias[key]
-            ):
-                return
+        if fecha_evento.date() == ahora.date() and all(
+            ev.get("hora_fin", "23:59") <= ahora.strftime("%H:%M")
+            for ev in self.eventos_dias[key]
+        ):
+            self.ocultar_tooltip()
+            return
 
         texto = f"Eventos para {dia:02d}/{mes:02d}:\n"
         for ev in self.eventos_dias[key][:3]:
