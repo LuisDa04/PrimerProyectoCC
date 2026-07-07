@@ -10,7 +10,6 @@ clic, ver tooltips con resumen de eventos, y usar el botón
 import tkinter as tk
 from tkinter import ttk, messagebox
 from calendar import monthcalendar, month_name
-from datetime import datetime
 from datetime import datetime, timedelta
 
 
